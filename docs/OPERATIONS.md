@@ -1,4 +1,6 @@
-# Website operations
+# DrishtiSetu website operations
+
+The existing retinasathi-ai Vite frontend talks to FastAPI through same-origin routes. Nginx serves the production bundle. In development, export API_PROXY before starting Vite to override the loopback API target. The preview server uses the same proxy. Browser storage contains encrypted queued submissions and up to 50 synced summaries per account and facility.
 
 Run the isolated example in the [README](../README.md) for synthetic demonstrations. No preconfigured user password or cloud service is required.
 
