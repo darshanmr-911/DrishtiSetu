@@ -65,8 +65,15 @@ test("offline registration, bilateral quality rejection, report and doctor revie
   const pdf = page.waitForEvent("download");
   await page.getByText("Download PDF").click();
   expect((await pdf).suggestedFilename()).toBe("screening.pdf");
+  await context.setOffline(true);
+  await page.locator('nav a[href="#dashboard"]').click();
+  await expect(page.getByText("Recent synced summaries")).toBeVisible();
+  await page.locator("summary").first().click();
+  await expect(page.getByText(/LEFT · Image too dark/)).toBeVisible();
+  await context.setOffline(false);
   await page.getByText("Sign out").click();
   await sign(page, "ophthalmologist");
+  await expect(page.getByText("Recent synced summaries")).toHaveCount(0);
   await page.getByText("Doctor review").click();
   await page.getByText("Synthetic-38").click();
   await page.getByLabel("Clinical notes").fill("Repeat capture");
@@ -98,4 +105,24 @@ test("administrator checks local ONNX numerical parity", async ({ page }) => {
   await expect(page.getByText(/Numerical probe passed/)).toBeVisible({
     timeout: 15000,
   });
+});
+
+test("narrow browser dashboard, registration and eye uploads fit the viewport", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await sign(page, "worker");
+  const fits = async () =>
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(360);
+  await fits();
+  await page.getByRole("link", { name: "Register patient" }).click();
+  await page.getByLabel("Patient alias").fill("Narrow-screen");
+  await page.getByRole("checkbox").check();
+  await fits();
+  await page.getByText("Save patient").click();
+  await page.getByText("New screening").click();
+  await expect(page.locator("input[type=file]")).toHaveCount(2);
+  await fits();
 });
