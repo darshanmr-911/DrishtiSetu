@@ -1,4 +1,4 @@
-# Engineering evidence and SIH rehearsal
+# DrishtiSetu website verification and SIH rehearsal
 
 ## Local checks
 
@@ -8,7 +8,7 @@
 | TEST_TEMP_POSTGRES=1 .venv/bin/python -m pytest tests/test_registry.py -q from backend with pgserver 0.1.4 | 6 passed on isolated PostgreSQL databases |
 | backend/.venv/bin/python -m pytest research -q | 7 passed including CAM variants, split integrity and numerical ONNX transport |
 | npm run build in retinasathi-ai | TypeScript and Vite passed, large chunk warnings for application and 3D view |
-| backend/.venv/bin/python -m research.browser_test | 4 Chromium scenarios passed with production build and real loopback API |
+| backend/.venv/bin/python -m research.browser_test | 5 Chromium scenarios passed with production build and real loopback API |
 | Temporary launcher | All four role logins verified via FastAPI TestClient |
 
 To reproduce the browser check, install research dependencies, run npm ci, npx playwright install chromium --only-shell and npm run build in retinasathi-ai, then execute the Python browser test from the repository root. This uses synthetic data and a disposable tensor fixture. npm run test:web without the fixture skips ONNX parity. The PostgreSQL tests overlap the backend suite. Do not add these counts as distinct tests.
@@ -26,7 +26,7 @@ No real retinal performance measurements are available. Accuracy, sensitivity, s
 3. Open the record and download its PDF. With AI disabled demonstrate manual review and absent grade. Only demonstrate confidence and model attention when a genuine compatible engine produces them.
 4. Sign in as ophthalmologist. Open the pending case, enter notes, request a retake or record a clinician decision. Referral requires a verified destination. Show the empty directory when none is configured.
 5. Sign in as district. Demonstrate suppression for a small cohort. Show the aggregate export. As admin inspect account status and the numerical probe.
-6. Return to the worker account. Disconnect after login, save another alias, review pending count, restore connectivity and check that the record appears once. Browser automation covers disconnection and reconnection. A field network test is pending.
+6. Return to the worker account. Disconnect after login, save another alias, review pending count and saved dashboard summaries, restore connectivity and check that the record appears once. Browser automation covers disconnection and reconnection. A field network test is pending.
 
 ## Presentation outline
 
