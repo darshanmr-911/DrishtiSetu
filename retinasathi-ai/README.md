@@ -2,7 +2,7 @@
 
 See the [current website setup](../README.md). The following historical notes describe the earlier implementation and include obsolete mock instructions.
 
-# 👁️ NetraMitra Frontend (`retinasathi-ai`)
+# 👁️ Historical Frontend (`retinasathi-ai`)
 
 > **Smart India Hackathon (SIH) 2026** — Problem Statement ID 26038 (MathWorks)  
 > Next.js 15 web application for explainable AI retinal screening in rural India.
