@@ -1,5 +1,5 @@
 import React from 'react';
-import { HelpCircle, Users, Eye, BookOpen, ShieldCheck, Award, ExternalLink, Cpu } from 'lucide-react';
+import { Users, BookOpen, Award, ExternalLink, Cpu } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
 import { PageHeader } from '@/components/layout/PageHeader';
 
@@ -22,7 +22,7 @@ const DATASETS = [
 export default function HelpPage() {
   return (
     <AppShell breadcrumbs={[{ label: 'Overview', href: '/dashboard' }, { label: 'Help' }]}>
-      <PageHeader title="Help & Information" subtitle="Guidance, Problem Statement 26038, and system details for NetraMitra" />
+      <PageHeader title="Help & Information" subtitle="Guidance, Problem Statement 26038, and system details for DrishtiSetu" />
       
       <div className="space-y-6">
         {/* SIH Banner */}
@@ -47,7 +47,7 @@ export default function HelpPage() {
             </div>
             <div>
               <h2 className="text-lg font-bold text-[#102A43]">Project Team & Contributors</h2>
-              <p className="text-xs text-[#627D98]">Creators and developers of NetraMitra</p>
+              <p className="text-xs text-[#627D98]">Creators and developers of DrishtiSetu</p>
             </div>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
