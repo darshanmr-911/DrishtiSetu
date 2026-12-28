@@ -3,9 +3,9 @@
  * Reports List Page — NetraMitra
  * Route: /reports
  */
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Search, FileText, ArrowRight, X, Filter } from 'lucide-react';
+import { Search, FileText, ArrowRight, X } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Card } from '@/components/ui/Card';
