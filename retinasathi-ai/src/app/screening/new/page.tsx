@@ -54,7 +54,7 @@ export default function NewScreeningPage() {
   const [state, setState] = useState<WorkflowState>({ type: 'IDLE' });
   const [patientData, setPatientData] = useState<PatientFormData>(EMPTY_PATIENT_FORM);
   const [showFormErrors, setShowFormErrors] = useState(false);
-  const [isTransitioning, setIsTransitioning] = useState(false);
+  const [isTransitioning] = useState(false);
 
   // Revoke object URLs on unmount to avoid memory leaks
   useEffect(() => {
