@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "./ui/button";
 import {
   download,
@@ -121,19 +121,19 @@ export function Capture({
   );
 }
 function Preview({ file }: { file: File }) {
-  const [url, set] = useState("");
+  const preview = useRef<HTMLImageElement>(null);
   useEffect(() => {
     const u = URL.createObjectURL(file);
-    set(u);
+    if (preview.current) preview.current.src = u;
     return () => URL.revokeObjectURL(u);
   }, [file]);
-  return url ? (
+  return (
     <img
-      src={url}
+      ref={preview}
       className="h-52 w-full rounded-xl bg-black object-contain"
       alt="Selected fundus image"
     />
-  ) : null;
+  );
 }
 function Original({
   s,
