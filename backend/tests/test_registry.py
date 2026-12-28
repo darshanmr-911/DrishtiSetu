@@ -1,6 +1,7 @@
 from io import BytesIO
 from uuid import uuid4
 import secrets
+import os
 
 import pytest
 from alembic import command
@@ -19,7 +20,14 @@ from app.registry import engine, accounts, patients, events
 @pytest.fixture
 def registry(tmp_path, monkeypatch):
     engine.cache_clear()
-    monkeypatch.setattr(settings, "database_url", f"sqlite:///{tmp_path}/test.db")
+    url = f"sqlite:///{tmp_path}/test.db"
+    if os.getenv("TEST_TEMP_POSTGRES") == "1":
+        import pgserver
+        from tempfile import mkdtemp
+
+        server = pgserver.get_server(mkdtemp(dir="/tmp"), cleanup_mode="delete")
+        url = server.get_uri().replace("postgresql://", "postgresql+psycopg://")
+    monkeypatch.setattr(settings, "database_url", url)
     monkeypatch.setattr(settings, "record_key", Fernet.generate_key().decode())
     monkeypatch.setattr(settings, "jwt_secret", secrets.token_hex(32))
     monkeypatch.setattr(settings, "model_version", "fixture")
@@ -43,6 +51,8 @@ def registry(tmp_path, monkeypatch):
 
     yield client, session
     engine().dispose()
+    if os.getenv("TEST_TEMP_POSTGRES") == "1":
+        server.cleanup()
     engine.cache_clear()
 
 
@@ -183,3 +193,22 @@ def test_web_workspace(registry):
     assert client.get(
         f"/api/v1/exams/{key}/report.pdf", headers=worker
     ).content.startswith(b"%PDF")
+
+
+def test_manual_review_when_disabled(registry, monkeypatch):
+    client, session = registry
+    monkeypatch.setattr(settings, "matlab_mode", "disabled")
+    monkeypatch.setattr(settings, "model_version", "")
+    user = session("worker")
+    url, _ = register(client, user)
+    files = {}
+    for side in ("left", "right"):
+        buf = BytesIO()
+        Image.effect_noise((512, 512), 60).save(buf, "PNG")
+        files[side] = (side + ".png", buf.getvalue())
+    result = client.put(
+        url + "/exams/" + str(uuid4()), files=files, headers=user
+    ).json()
+    assert all(
+        e["status"] == "MANUAL_REVIEW" and e["aiResult"] is None for e in result["eyes"]
+    )

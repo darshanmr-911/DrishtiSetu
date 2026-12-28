@@ -53,6 +53,10 @@ test("offline registration, bilateral quality rejection, report and doctor revie
         buffer: Buffer.from(png, "base64"),
       });
   }
+  await context.setOffline(true);
+  await page.getByText("Check quality").first().click();
+  await expect(page.getByText(/Central field dark/)).toBeVisible();
+  await context.setOffline(false);
   await page.getByText("Check quality").first().click();
   await expect(page.getByText(/Image too dark/)).toBeVisible();
   await page.getByRole("checkbox").check();

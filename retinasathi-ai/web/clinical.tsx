@@ -22,6 +22,7 @@ import {
   Legend,
 } from "recharts";
 
+import { localQuality } from "./quality";
 export type Run = (fn: () => Promise<void>) => Promise<void>;
 export function Capture({
   patient,
@@ -72,9 +73,16 @@ export function Capture({
               <Button
                 type="button"
                 variant="outline"
-                disabled={!files[i] || !navigator.onLine}
+                disabled={!files[i]}
                 onClick={() =>
                   run(async () => {
+                    if (!navigator.onLine) {
+                      const note = await localQuality(files[i]!);
+                      setFeedback((old) =>
+                        old.map((v, j) => (i === j ? note : v)),
+                      );
+                      return;
+                    }
                     const data = new FormData();
                     data.set("image", files[i]!);
                     const res = await request<{ message: string }>(
@@ -105,8 +113,8 @@ export function Capture({
             : "Save encrypted upload"}
         </Button>
         <small>
-          Offline submissions wait for server inference. No grade or attention
-          map is generated offline.
+          Offline submissions wait for sync. When AI is disabled, submitted
+          images go to manual review without a model grade.
         </small>
       </div>
     </form>

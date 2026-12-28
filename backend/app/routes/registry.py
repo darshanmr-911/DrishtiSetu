@@ -191,7 +191,7 @@ def record(
             raise HTTPException(409, "Exam conflict")
         audit(db, user, "REPLAY", key)
         return {**unseal(prior.report), "review_status": prior.state}
-    if not settings.model_version:
+    if settings.matlab_mode != "disabled" and not settings.model_version:
         raise HTTPException(503, "Model version unavailable")
     report = bilateral(a, b, settings.model_version)
     db.execute(
