@@ -39,3 +39,17 @@ def test_b0_forward(tmp_path):
     model = efficientnet_b0(weights=None, num_classes=5)
     scores, _, _ = predict(model, [Sample(path, 0, "fixture", "")])
     assert scores.shape == (1, 5)
+
+
+@pytest.mark.parametrize("method", ["gradcam", "gradcam++"])
+def test_attention(method):
+    import torch
+    from types import SimpleNamespace
+    from research.attention import attention
+    model = SimpleNamespace(training=False, features=torch.nn.AvgPool2d(32),
+                            avgpool=torch.nn.AdaptiveAvgPool2d(1), classifier=torch.nn.Identity())
+    image = torch.zeros(1, 3, 224, 224)
+    assert attention(model, image, method) is None
+    image[0, 0, :32, :32] = 1
+    cam = attention(model, image, method)
+    assert cam[0, 0] > cam[-1, -1]

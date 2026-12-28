@@ -9,7 +9,7 @@
  *   - Overlay disclaimer always visible
  *   - Demo watermark on Model Attention view
  *
- * The Grad-CAM overlay in demo mode is a CSS radial-gradient simulation.
+ * Only display supplied attention maps.
  * It is clearly labeled as a demonstration visualization.
  *
  * Spec §26-27.
@@ -45,7 +45,7 @@ export const GradCAMViewer: React.FC<GradCAMViewerProps> = ({
   const tabs: { id: ViewTab; label: string; show: boolean }[] = [
     { id: 'original', label: 'Original', show: true },
     { id: 'enhanced', label: 'Enhanced', show: wasEnhanced },
-    { id: 'attention', label: 'Model Attention', show: true },
+    { id: 'attention', label: 'Model Attention', show: Boolean(gradCAMUrl) },
   ];
 
   const activeImageUrl =
@@ -124,34 +124,16 @@ export const GradCAMViewer: React.FC<GradCAMViewerProps> = ({
                 className="max-h-[360px] w-full object-contain"
                 style={{ mixBlendMode: 'screen' }}
               />
-            ) : (
-              // Simulated heatmap for mock mode
-              <div
-                style={{
-                  position: 'absolute',
-                  inset: 0,
-                  background: `
-                    radial-gradient(ellipse 28% 22% at 42% 48%, rgba(255,60,0,0.82) 0%, rgba(255,140,0,0.55) 40%, transparent 70%),
-                    radial-gradient(ellipse 18% 14% at 62% 38%, rgba(255,200,0,0.65) 0%, transparent 60%),
-                    radial-gradient(ellipse 22% 18% at 34% 58%, rgba(255,100,0,0.50) 0%, transparent 65%),
-                    radial-gradient(ellipse 40% 35% at 50% 50%, rgba(255,80,0,0.12) 0%, transparent 80%)
-                  `,
-                  mixBlendMode: 'screen',
-                }}
-              />
-            )}
-          </div>
-        )}
-
-        {/* Demo badge on attention view if mock mode */}
-        {activeTab === 'attention' && !gradCAMUrl && (
-          <div className="absolute top-3 left-3 flex items-center gap-1.5 px-2 py-1 rounded-[6px] bg-black/70 text-yellow-300 text-[11px] font-bold">
-            <span aria-hidden>⚠</span>
-            DEMO VISUALIZATION
+            ) : null}
           </div>
         )}
       </div>
 
+      <p className="mt-2 text-sm text-slate-700">
+        {gradCAMUrl
+          ? 'Attention highlights regions that influenced the model. It cannot identify specific lesions.'
+          : 'No model attention map is available for this image.'}
+      </p>
       {/* Opacity control — only for Model Attention */}
       {activeTab === 'attention' && (
         <div className="flex items-center gap-3 mt-3 px-1">
