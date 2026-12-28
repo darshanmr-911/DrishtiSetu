@@ -44,3 +44,5 @@ Progress = passed whole phase gates / 16, equally weighted. Initially 0/16 (0%).
 ## Run log
 
 Audit inspected tracked sources, branch history, configuration and dependencies. Installed missing dependencies in ignored environments. Baseline commands from backend and web respectively were .venv/bin/python -m pytest -q and npx tsc --noEmit. Next remove fabricated results before research work. Use git show --name-status for file lists per commit.
+
+Safety fixes • 11 Python passes, compiled test skipped, web type check passed. Updated FastAPI config, upload validation, schemas, MATLAB adapter, explanation defaults, tests, web service and banner, environment template and README. API methods without endpoints return unavailable. Memory-only results expire on reload. Multipart ingress still needs a proxy cap. No browser or runtime sign-off. Next train and evaluate B0 if licensed data is supplied.

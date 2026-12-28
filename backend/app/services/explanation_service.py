@@ -42,10 +42,16 @@ class ExplanationService:
 
     def explain(self, request: ExplanationRequest) -> ExplanationResponse:
         if not self.enabled:
+            if request.status != "COMPLETED" or not request.aiResult or request.quality.status == "UNGRADABLE":
+                return ExplanationResponse(success=False, error="No gradable result supplied.")
+            result = request.aiResult
             return ExplanationResponse(
                 success=True,
-                explanation="[Development Mode] The model evaluated the image and provided a confidence score. Grad-CAM highlights attention. Consult a clinician.",
-                model="mock-explanation"
+                explanation=(f"The supplied screening result is grade {result.predictedLevel} "
+                             f"on a 0–4 scale. The model score is {result.confidence:.1%}. "
+                             "This score does not establish a diagnosis. Seek specialist review."),
+                model="local-template",
+                disclaimer="Based on supplied values only. No independent image review."
             )
 
         if not self.client:
@@ -92,7 +98,7 @@ Grad-CAM Available: {'Yes' if request.explainability and request.explainability.
                     model=self.model_name
                 )
             except Exception as e:
-                logger.error(f"Gemini API Error (attempt {attempt + 1}/{max_retries}): {e}")
+                logger.error(f"Gemini API Error (attempt {attempt + 1}/{max_retries})")
                 if attempt == max_retries - 1:
                     return ExplanationResponse(
                         success=False,

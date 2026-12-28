@@ -34,7 +34,7 @@ export const AppShell: React.FC<AppShellProps> = ({
   const { t } = useTranslation();
 
   useEffect(() => {
-    const mode = process.env.NEXT_PUBLIC_SCREENING_MODE || 'mock';
+    const mode = process.env.NODE_ENV === 'production' ? 'api' : process.env.NEXT_PUBLIC_SCREENING_MODE || 'api';
     if (mode !== 'api') return;
     const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
     fetch(`${apiUrl}/health`)
@@ -77,7 +77,7 @@ export const AppShell: React.FC<AppShellProps> = ({
               </span>
               <span>
                 {backendMockMode
-                  ? t.banners.mockMode
+                  ? 'Screening model unavailable. No AI grade can be generated.'
                   : `${t.banners.demoData} ${t.banners.mockMode}`}
               </span>
             </div>

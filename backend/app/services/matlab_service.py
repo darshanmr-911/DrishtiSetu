@@ -1,5 +1,4 @@
 from app.schemas import ScreeningResponse, QualityDetail, AiResult, Explainability
-from app.utils.image_utils import encode_image_base64
 from fastapi import HTTPException
 import uuid
 import io
@@ -58,41 +57,6 @@ class MatlabScreeningService:
                 pass
 
     def screen_image(self, image_bytes: bytes, patient_id: str = None) -> ScreeningResponse:
-        """
-        Executes the screening pipeline.
-        In mock mode, returns deterministic mock output.
-        In compiled mode, calls the MATLAB Python package.
-        """
-        if self.mode == "mock":
-            # In mock mode, return a dummy structure so backend can be tested independently.
-            return ScreeningResponse(
-                screeningId=f"SCR-PY-{uuid.uuid4().hex[:6].upper()}",
-                status="COMPLETED",
-                quality=QualityDetail(
-                    status="GOOD",
-                    action="PROCEED",
-                    message="Image quality is sufficient.",
-                    score=1.0,
-                    focusScore=1.0,
-                    illuminationScore=1.0,
-                    fovScore=1.0,
-                    fovFraction=0.6
-                ),
-                processedImage=f"data:image/png;base64,{base64.b64encode(image_bytes).decode('utf-8')}",
-                aiResult=AiResult(
-                    predictedLevel=2,
-                    predictedClass="Moderate DR",
-                    confidence=0.85,
-                    referable=True,
-                    referralStatus="REFERABLE",
-                    recommendation="Refer to ophthalmologist"
-                ),
-                explainability=Explainability(
-                    type="GRAD_CAM",
-                    image=f"data:image/png;base64,{base64.b64encode(image_bytes).decode('utf-8')}"
-                )
-            )
-
         if self.mode == "compiled":
             if self.pkg is None:
                 raise HTTPException(status_code=503, detail="MATLAB Runtime not initialized.")
@@ -106,10 +70,9 @@ class MatlabScreeningService:
                 result = self.pkg.retinaSathiScreen(img_array)
                 
                 # Handle return types securely based on Python dictionary or object mapping
-                is_dict = isinstance(result, dict)
                 
                 def get_val(obj, key, default=None):
-                    if is_dict:
+                    if isinstance(obj, dict):
                         return obj.get(key, default)
                     return getattr(obj, key, default)
 
@@ -118,10 +81,8 @@ class MatlabScreeningService:
                 
                 # If error, raise it
                 if status == "ERROR":
-                    errors = get_val(result, 'errors', [])
-                    err_msg = ", ".join([str(e) for e in errors]) if isinstance(errors, list) else str(errors)
-                    raise HTTPException(status_code=500, detail=f"MATLAB Screening Error: {err_msg}")
-                
+                    raise HTTPException(502, "Screening engine failed.")
+
                 # Parse Quality
                 q_obj = get_val(result, 'quality')
                 if not q_obj:
@@ -145,22 +106,19 @@ class MatlabScreeningService:
                 )
                 
                 # UNGRADABLE checks
-                if status == "UNGRADABLE":
+                if status == "UNGRADABLE" or quality.status == "UNGRADABLE" or quality.action == "RECAPTURE":
+                    response.status = "UNGRADABLE"
                     # Do not attach AI results
                     return response
                     
                 # Parse AI Result
                 ai_obj = get_val(result, 'aiResult')
-                if ai_obj:
-                    response.aiResult = AiResult(
-                        predictedLevel=int(get_val(ai_obj, 'predictedLevel', 0)),
-                        predictedClass=str(get_val(ai_obj, 'predictedClass', '')),
-                        confidence=float(get_val(ai_obj, 'confidence', 0.0)),
-                        referable=bool(get_val(ai_obj, 'referable', False)),
-                        referralStatus=str(get_val(ai_obj, 'referralStatus', 'NON-REFERABLE')),
-                        recommendation=str(get_val(ai_obj, 'recommendation', ''))
-                    )
-                
+                if not ai_obj:
+                    raise HTTPException(502, "Missing model output.")
+                response.aiResult = AiResult.model_validate({
+                    name: get_val(ai_obj, name) for name in AiResult.model_fields
+                })
+
                 # Parse Processed Image
                 processed = get_val(result, 'processedImage')
                 if processed is not None:
@@ -182,7 +140,7 @@ class MatlabScreeningService:
             except HTTPException:
                 raise
             except Exception as e:
-                raise HTTPException(status_code=500, detail=f"MATLAB Execution Failed: {str(e)}")
+                raise HTTPException(status_code=500, detail="Screening engine failed.")
         
         # Fallback safeguard
-        raise HTTPException(status_code=501, detail=f"Unsupported MATLAB_MODE: {self.mode}")
+        raise HTTPException(status_code=503, detail="Screening model unavailable. No grade was generated.")

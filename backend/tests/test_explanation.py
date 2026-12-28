@@ -57,8 +57,8 @@ def test_explain_development_mode():
     assert response.status_code == 200
     data = response.json()
     assert data["success"] is True
-    assert "Development Mode" in data["explanation"]
-    assert data["model"] == "mock-explanation"
+    assert "grade 3" in data["explanation"]
+    assert data["model"] == "local-template"
 
 def test_explain_no_api_key():
     explanation_service.enabled = True

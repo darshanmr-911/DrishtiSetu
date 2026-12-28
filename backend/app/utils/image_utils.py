@@ -1,20 +1,20 @@
+from io import BytesIO
+from PIL import Image
 import base64
 
-SUPPORTED_FORMATS = ['jpeg', 'png', 'jpg', 'webp']
 
 def validate_image_format(content: bytes) -> bool:
-    if len(content) < 12:
+    try:
+        with Image.open(BytesIO(content), formats=("PNG", "JPEG", "WEBP")) as image:
+            if image.width * image.height > 20_000_000 or getattr(image, "is_animated", False):
+                return False
+            image.verify()
+        with Image.open(BytesIO(content)) as image:
+            image.load()
+        return True
+    except (ValueError, OSError, SyntaxError, Image.DecompressionBombError):
         return False
-    # Check PNG magic number
-    if content.startswith(b'\x89PNG\r\n\x1a\n'):
-        return True
-    # Check JPEG magic number (FF D8 FF)
-    if content.startswith(b'\xff\xd8\xff'):
-        return True
-    # Check WebP magic number (RIFF ... WEBP)
-    if content.startswith(b'RIFF') and content[8:12] == b'WEBP':
-        return True
-    return False
+
 
 def encode_image_base64(content: bytes, img_format: str = "jpeg") -> str:
     encoded = base64.b64encode(content).decode('utf-8')

@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import Optional, Literal
 
 class QualityDetail(BaseModel):
@@ -12,9 +12,9 @@ class QualityDetail(BaseModel):
     message: str = ""
 
 class AiResult(BaseModel):
-    predictedLevel: int
-    predictedClass: str
-    confidence: float
+    predictedLevel: int = Field(ge=0, le=4)
+    predictedClass: str = Field(min_length=1, max_length=80)
+    confidence: float = Field(ge=0, le=1)
     referable: bool
     referralStatus: Literal['REFERABLE', 'NON-REFERABLE']
     recommendation: str

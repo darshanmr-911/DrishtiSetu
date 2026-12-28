@@ -10,18 +10,21 @@ matlab_service = MatlabScreeningService(mode=settings.matlab_mode)
 explanation_service = ExplanationService()
 
 @router.post("/api/v1/screenings", response_model=ScreeningResponse)
-async def create_screening(
+def create_screening(
     image: UploadFile = File(...),
     patient_id: str = Form(None),
     eye: str = Form(None)
 ):
-    contents = await image.read()
+    limit = 12 * 1024 * 1024
+    contents = image.file.read(limit + 1)
+    if len(contents) > limit:
+        raise HTTPException(413, "Image exceeds 12 MiB.")
     
     if len(contents) == 0:
         raise HTTPException(status_code=400, detail="Empty file uploaded.")
     
     if not validate_image_format(contents):
-        raise HTTPException(status_code=400, detail="Unsupported image format. Use JPEG or PNG.")
+        raise HTTPException(status_code=400, detail="Unsupported image format. Use JPEG, PNG or WebP.")
 
     try:
         response = matlab_service.screen_image(contents, patient_id)

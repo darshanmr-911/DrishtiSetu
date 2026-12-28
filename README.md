@@ -1,4 +1,7 @@
-# NetraMitra: Explainable AI for Diabetic Retinopathy Screening in Rural India
+# NetraSetu • SIH26038
+
+Research prototype for synthetic demonstrations only. See [acceptance ledger](DEVELOPMENT_PLAN.md). Existing screenshots and architecture notes describe the earlier NetraMitra demo. No trained model is bundled. API results are memory-only and lost on reload. Use npm run dev with NEXT_PUBLIC_SCREENING_MODE=mock only for isolated UI fixtures.
+
 
 **One-line summary:** NetraMitra is an explainable AI retinal screening prototype. It combines a MATLAB deep learning pipeline, a FastAPI backend, Google Gemini 2.5 Flash-Lite explanations, and a Next.js web app for rural Diabetic Retinopathy (DR) screening.
 
@@ -32,10 +35,10 @@
 | Feature | Status | Details |
 | :--- | :--- | :--- |
 | **Image Upload & File Check** | **Working** | `POST /api/v1/screenings` checks JPEG, PNG, and WebP file headers before running inference. |
-| **DR Screening (Mock Mode)** | **Mocked** | `MATLAB_MODE=mock` returns a fixed sample result (`Level 2: Moderate DR`, `0.85` confidence) for any valid image so you can test without MATLAB. |
+| Screening without model | Disabled | HTTP 503 for valid input |
 | **DR Screening (Compiled Mode)** | **Working (Needs Build Files)** | `MATLAB_MODE=compiled` runs the compiled `retinasathimodel` Python package inside the MATLAB Runtime `r2026a` Docker image. Large `.mat` and build binaries are excluded from git (use GitHub Releases or Git LFS). |
-| **Gemini Simple Explanation** | **Working** | `POST /api/v1/explain` uses `gemini-2.5-flash-lite` with strict rules (no medical diagnosis) and 3 automatic retries on network errors. Falls back to a mock message if disabled. |
-| **Screening UI (`/screening/new`, `/screening/[id]/result`)** | **Working** | Works in both `mock` mode (default) and `api` mode (`NEXT_PUBLIC_SCREENING_MODE=api`), sending the uploaded image to `POST /api/v1/screenings` and keeping results after page reload. |
+| Explanation | Local by default | Supplied values only. Keep Gemini disabled for patient data. |
+| Screening UI | Requires validation | Defaults to API |
 | **Dashboard, Review Queue, Patients, Reports, Analytics, Simulation** | **Mocked (Demo Data)** | Uses sample data from `src/mock/demoData.ts` with a visible **Demo data** banner. No database is connected yet. |
 | **Lesion Segmentation (Microaneurysms, Exudates, Hemorrhages, Neovascularization)** | **Planned** | **Not built in this MVP.** Grad-CAM shows where the model looked, not exact lesion outlines. |
 | **Raw MATLAB `.m` & Simulink `.slx` Files** | **Not in Repo** | Training scripts, `.m` source files, and `.slx` simulation models are not stored in this repository. |
@@ -63,7 +66,7 @@ NetraMitra breaks screening into four clear steps:
 ### Why This Approach?
 - **Compiled MATLAB in Docker:** Lets the team build models with MATLAB toolboxes and deploy them in standard cloud containers without per-user desktop licenses.
 - **Separate Classification and Explanation:** MATLAB decides the grade, and Gemini only explains it. This stops LLM hallucinations from changing medical results.
-- **Honest Mock Mode:** Developers and judges can test the full workflow locally without installing the 10 GB MATLAB Runtime.
+
 
 ---
 
@@ -110,7 +113,7 @@ RetinaSathi/
         |
         v
 [3. MatlabScreeningService (backend/app/services/matlab_service.py)]
-   |-- MATLAB_MODE=mock     --> Returns sample Level 2 (0.85 confidence) output
+   |-- MATLAB_MODE=disabled     --> Returns HTTP 503 without a model
    '-- MATLAB_MODE=compiled --> Calls retinasathimodel.retinaSathiScreen(img_array)
                                 Returns quality scores, DR level (0-4), and Grad-CAM image
         |
@@ -180,36 +183,7 @@ curl -X POST http://localhost:8000/api/v1/screenings \
   -F "patient_id=PAT-1001" \
   -F "eye=LEFT"
 ```
-**Sample Response (Mock Mode):**
-```json
-{
-  "screeningId": "SCR-PY-A1B2C3",
-  "status": "COMPLETED",
-  "quality": {
-    "status": "GOOD",
-    "action": "PROCEED",
-    "message": "Image quality is sufficient.",
-    "score": 1.0,
-    "focusScore": 1.0,
-    "illuminationScore": 1.0,
-    "fovScore": 1.0,
-    "fovFraction": 0.6
-  },
-  "processedImage": "data:image/png;base64,...",
-  "aiResult": {
-    "predictedLevel": 2,
-    "predictedClass": "Moderate DR",
-    "confidence": 0.85,
-    "referable": true,
-    "referralStatus": "REFERABLE",
-    "recommendation": "Refer to ophthalmologist"
-  },
-  "explainability": {
-    "type": "GRAD_CAM",
-    "image": "data:image/png;base64,..."
-  }
-}
-```
+
 
 ### Test Images
 The tests in `backend/tests/` create small in-memory PNG and JPEG images automatically. For real retinal photos, download from the public datasets listed in PS 26038:
@@ -232,7 +206,7 @@ cd backend
 python -m venv venv
 # Windows: venv\Scripts\activate  |  Linux/macOS: source venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env   # Set MATLAB_MODE=mock and add GEMINI_API_KEY if needed
+cp .env.example .env   # Set MATLAB_MODE=disabled and add GEMINI_API_KEY if needed
 uvicorn app.main:app --reload --port 8000
 ```
 - API Docs: `http://localhost:8000/docs`

@@ -808,43 +808,43 @@ function mapQualityScoreStatus(score: number): 'GOOD' | 'BORDERLINE' | 'UNGRADAB
   return 'UNGRADABLE';
 }
 
-export class ApiScreeningService extends MockScreeningService implements IScreeningService {
+export class ApiScreeningService implements IScreeningService {
+  private async unavailable(): Promise<ApiResponse<never>> {
+    return fail('UNAVAILABLE', 'Endpoint unavailable', 'This feature is unavailable on the connected server.');
+  }
+
+  getScreeningHistory = this.unavailable;
+  submitReview = this.unavailable;
+  getDashboardKPIs = this.unavailable;
+  runScreening = this.unavailable;
+  getReviewQueue = this.unavailable;
+  getReviewCase = this.unavailable;
+  startReview = this.unavailable;
+  submitClinicalReview = this.unavailable;
+  getReviewQueueSummary = this.unavailable;
+  getPatients = this.unavailable;
+  getPatient = this.unavailable;
+  getPatientScreeningHistory = this.unavailable;
+  getReports = this.unavailable;
+  getReport = this.unavailable;
+  getAnalytics = this.unavailable;
+  getValidationMetrics = this.unavailable;
+
   private apiUrl: string;
   private rawCache = new Map<string, BackendScreeningPayload>();
   private fileToId = new WeakMap<File, string>();
   private apiResults = new Map<string, ScreeningResult>();
 
   constructor() {
-    super();
     this.apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
   }
 
   private saveResultToStorage(result: ScreeningResult) {
     this.apiResults.set(result.screeningId, result);
-    if (typeof window !== 'undefined') {
-      try {
-        window.sessionStorage.setItem(
-          `netramitra_api_result_${result.screeningId}`,
-          JSON.stringify(result)
-        );
-      } catch {}
-    }
   }
 
   private loadResultFromStorage(screeningId: string): ScreeningResult | null {
-    const mem = this.apiResults.get(screeningId);
-    if (mem) return mem;
-    if (typeof window !== 'undefined') {
-      try {
-        const raw = window.sessionStorage.getItem(`netramitra_api_result_${screeningId}`);
-        if (raw) {
-          const parsed = JSON.parse(raw) as ScreeningResult;
-          this.apiResults.set(screeningId, parsed);
-          return parsed;
-        }
-      } catch {}
-    }
-    return null;
+    return this.apiResults.get(screeningId) ?? null;
   }
 
   private async postScreening(
@@ -884,7 +884,7 @@ export class ApiScreeningService extends MockScreeningService implements IScreen
     }
   }
 
-  override async assessQuality(
+  async assessQuality(
     imageFile: File,
     patientData: PatientFormData
   ): Promise<ApiResponse<QualityAssessment>> {
@@ -931,7 +931,7 @@ export class ApiScreeningService extends MockScreeningService implements IScreen
     return ok(assessment);
   }
 
-  override async startScreening(
+  async startScreening(
     imageFile: File,
     patientData: PatientFormData,
     quality: QualityAssessment
@@ -995,7 +995,7 @@ export class ApiScreeningService extends MockScreeningService implements IScreen
     return ok(result);
   }
 
-  override async getScreeningResult(
+  async getScreeningResult(
     screeningId: string
   ): Promise<ApiResponse<ScreeningResult>> {
     const stored = this.loadResultFromStorage(screeningId);
@@ -1010,5 +1010,5 @@ export class ApiScreeningService extends MockScreeningService implements IScreen
 
 // ─── Singleton export ─────────────────────────────────────────────────────────
 
-const mode = process.env.NEXT_PUBLIC_SCREENING_MODE || 'mock';
-export const screeningService: IScreeningService = mode === 'api' ? new ApiScreeningService() : new MockScreeningService();
+const demo = process.env.NODE_ENV === 'development' && process.env.NEXT_PUBLIC_SCREENING_MODE === 'mock';
+export const screeningService: IScreeningService = demo ? new MockScreeningService() : new ApiScreeningService();
