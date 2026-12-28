@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   BarChart,
   Bar,
@@ -23,15 +23,13 @@ export function Locator({
 }) {
   const map = useRef<HTMLDivElement>(null);
   const [enabled, enable] = useState(false);
-  const [rows, setRows] = useState(
-    hospitals.map((hospital) => ({
-      hospital,
-      distance_km: null as number | null,
-    })),
+  const [matches, setRows] =
+    useState<{ hospital: Hospital; distance_km: number | null }[]>();
+  const rows = useMemo(
+    () =>
+      matches ?? hospitals.map((hospital) => ({ hospital, distance_km: null })),
+    [matches, hospitals],
   );
-  useEffect(() => {
-    setRows(hospitals.map((hospital) => ({ hospital, distance_km: null })));
-  }, [hospitals]);
   useEffect(() => {
     if (!enabled || !rows.length) return;
     let remove = () => {},
@@ -154,7 +152,7 @@ export function Operations({ s, run }: { s: Session; run: Run }) {
       if (s.role === "admin") setInfo(await request(s, "admin"));
       else setStats(await request(s, "analytics"));
     });
-  }, [s]);
+  }, [s, run]);
   if (s.role === "admin")
     return (
       <div className="card stack">
