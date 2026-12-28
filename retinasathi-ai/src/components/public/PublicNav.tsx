@@ -18,7 +18,7 @@ export const PublicNav: React.FC = () => {
           <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-[#FFA552] text-[#07131C] flex items-center justify-center shrink-0">
             <Eye size={16} aria-hidden />
           </span>
-          <span className="whitespace-nowrap">NetraMitra</span>
+          <span className="whitespace-nowrap">DrishtiSetu</span>
         </Link>
 
         <nav aria-label="Public navigation" className="hidden md:flex items-center gap-6 text-sm">
