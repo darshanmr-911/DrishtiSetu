@@ -84,3 +84,27 @@ def test_exam(registry):
     worker = session("worker")
     url, _ = register(client, worker)
     upload(client, worker, url)
+
+
+def test_referral(registry, tmp_path, monkeypatch):
+    import json
+    client, session = registry
+    worker, doctor = session("worker"), session("doctor", "ophthalmologist")
+    url, _ = register(client, worker)
+    key = upload(client, worker, url)
+    endpoint = f"/api/v1/exams/{key}/decision"
+    data = {"action": "REFER", "notes": "fixture", "hospital_id": "test"}
+    monkeypatch.setattr(settings, "hospital_directory", "")
+    assert client.post(endpoint, headers=worker, json=data).status_code == 403
+    assert client.post(endpoint, headers=doctor, json=data).status_code == 422
+    path = tmp_path / "directory.json"
+    path.write_text(json.dumps([dict(id="test", name="fixture", phone="000000", hours="fixture",
+        latitude=0, longitude=0, ophthalmology=True, urgent_eye_care=False, schemes=[],
+        source="https://example.org", verified_on="2020-01-01", valid_until="2099-01-01")]))
+    monkeypatch.setattr(settings, "hospital_directory", str(path))
+    search = "/api/v1/hospitals/search"
+    assert client.post(search+"?urgent=true", headers=worker, json=[0,0]).json()["matches"] == []
+    assert client.post(search, headers=worker, json=[0,0]).json()["matches"][0]["distance_km"] == 0
+    assert client.post(endpoint, headers=doctor, json=data).is_success
+    assert client.post(endpoint, headers=doctor, json=data).status_code == 409
+    assert client.post(endpoint, headers=doctor, json={"action":"VISITED","notes":"fixture"}).is_success

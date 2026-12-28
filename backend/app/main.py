@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from app.routes import screening, registry
+from app.routes import screening, registry, referrals
 from app.config import settings
 
 app = FastAPI(title="NetraMitra API", version="0.1.0")
@@ -15,6 +15,7 @@ app.add_middleware(
 
 app.include_router(screening.router)
 app.include_router(registry.router)
+app.include_router(referrals.router)
 
 @app.get("/health")
 def health_check():

@@ -6,6 +6,7 @@ class Settings(BaseSettings):
     jwt_secret: str = ""
     record_key: str = ""
     model_version: str = ""
+    hospital_directory: str = ""
     matlab_mode: str = os.getenv("MATLAB_MODE", "disabled")
     allowed_origins: str = os.getenv("ALLOWED_ORIGINS", "http://localhost:3000")
     

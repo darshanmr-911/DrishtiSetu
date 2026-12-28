@@ -60,3 +60,5 @@ bdd0421 quality checks. Phase 4 partial • new bilateral service and updated ro
 d2fe9ad registry. Phase 6 partial • new mobile Android project, API client, login, registration, dual upload and grade/retake text. Flutter analyze clean, one widget test passed. Partial translations only. No device verification or signing. Next encrypted queue.
 
 4d0e849 mobile client. Phase 7 partial • mobile/lib/outbox.dart, main.dart and README implement SQLCipher queue, secure key, owner separation, local summaries and foreground retries with stable IDs. Flutter analysis and login widget test passed. Only macOS detected. No Android test, background sync, offline unlock or retinal checkpoint for export. Next referrals.
+
+ff0e0f7 encrypted queue. Phase 8 partial • backend routes/referrals.py, config, main and registry tests. 18 passes, 1 compiled skip. Search accepts verified operators’ JSON with validity dates, services and distance. Only doctors can decide and confirm visits. No directory supplied, no scheme eligibility claims, no automatic sharing. Next review portal.
