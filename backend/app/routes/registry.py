@@ -157,7 +157,7 @@ def history(patient_id: UUID, db=Depends(connection), user=Depends(clinical)):
         select(exams.c.id, exams.c.state, exams.c.report)
         .where(exams.c.patient == patient.id, exams.c.facility == user.facility)
         .order_by(exams.c.created.desc())
-    )
+    ).all()
     audit(db, user, "HISTORY", patient.id)
     return {
         "patient": unseal(patient.details),

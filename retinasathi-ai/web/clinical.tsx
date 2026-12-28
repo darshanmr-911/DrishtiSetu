@@ -1,0 +1,394 @@
+import { useEffect, useState } from "react";
+import { Button } from "./ui/button";
+import {
+  download,
+  request,
+  type Exam,
+  type Session,
+  type Patient,
+  type History,
+  type Hospital,
+  type Visit,
+} from "./api";
+import { GradCAMViewer } from "../src/components/screening/GradCAMViewer";
+import {
+  LineChart,
+  CartesianGrid,
+  Line,
+  Tooltip,
+  XAxis,
+  YAxis,
+  ResponsiveContainer,
+  Legend,
+} from "recharts";
+
+export type Run = (fn: () => Promise<void>) => Promise<void>;
+export function Capture({
+  patient,
+  save,
+  s,
+  run,
+}: {
+  patient: Patient;
+  save: (p: Patient, files: File[]) => void;
+  s: Session;
+  run: Run;
+}) {
+  const [files, setFiles] = useState<(File | null)[]>([null, null]);
+  const [feedback, setFeedback] = useState<string[]>(["", ""]);
+  return (
+    <form
+      className="stack"
+      onSubmit={(e) => {
+        e.preventDefault();
+        save(patient, files as File[]);
+      }}
+    >
+      <div className="card stack">
+        <h2>{patient.alias}</h2>
+        <p>
+          Select two distinct fundus camera exports, up to 12 MiB each. Confirm
+          laterality. Ordinary smartphone photos are unsuitable.
+        </p>
+        <div className="grid2">
+          {["Left eye", "Right eye"].map((side, i) => (
+            <div className="card stack" key={side}>
+              <label>
+                {side}
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  required
+                  onChange={(e) => {
+                    const f = e.target.files?.[0] || null;
+                    setFiles((prev) => prev.map((v, j) => (i === j ? f : v)));
+                    setFeedback((prev) =>
+                      prev.map((v, j) => (i === j ? "" : v)),
+                    );
+                  }}
+                />
+              </label>
+              {files[i] && <Preview file={files[i]} />}
+              <Button
+                type="button"
+                variant="outline"
+                disabled={!files[i] || !navigator.onLine}
+                onClick={() =>
+                  run(async () => {
+                    const data = new FormData();
+                    data.set("image", files[i]!);
+                    const res = await request<{ message: string }>(
+                      s,
+                      "quality",
+                      "POST",
+                      data,
+                    );
+                    setFeedback((old) =>
+                      old.map((v, j) => (i === j ? res.message : v)),
+                    );
+                  })
+                }
+              >
+                Check quality
+              </Button>
+              <p aria-live="polite">{feedback[i]}</p>
+            </div>
+          ))}
+        </div>
+        <label className="row">
+          <input type="checkbox" required />
+          Consent and eye order confirmed
+        </label>
+        <Button disabled={files.some((x) => !x || x.size > 12582912)}>
+          {navigator.onLine
+            ? "Submit both eyes for analysis"
+            : "Save encrypted upload"}
+        </Button>
+        <small>
+          Offline submissions wait for server inference. No grade or attention
+          map is generated offline.
+        </small>
+      </div>
+    </form>
+  );
+}
+function Preview({ file }: { file: File }) {
+  const [url, set] = useState("");
+  useEffect(() => {
+    const u = URL.createObjectURL(file);
+    set(u);
+    return () => URL.revokeObjectURL(u);
+  }, [file]);
+  return url ? (
+    <img
+      src={url}
+      className="h-52 w-full rounded-xl bg-black object-contain"
+      alt="Selected fundus image"
+    />
+  ) : null;
+}
+function Original({
+  s,
+  exam,
+  index,
+}: {
+  s: Session;
+  exam: Exam;
+  index: number;
+}) {
+  const eye = exam.eyes[index];
+  const [url, set] = useState(""),
+    [error, fail] = useState(false);
+  useEffect(() => {
+    let alive = true,
+      u = "";
+    request<Blob>(s, "exams/" + exam.id + "/images/" + eye.eye)
+      .then((blob) => {
+        if (alive) {
+          u = URL.createObjectURL(blob);
+          set(u);
+        }
+      })
+      .catch(() => fail(true));
+    return () => {
+      alive = false;
+      if (u) URL.revokeObjectURL(u);
+    };
+  }, [s, exam.id, eye.eye]);
+  return error ? (
+    <p role="alert">Image unavailable</p>
+  ) : url ? (
+    <GradCAMViewer
+      originalUrl={url}
+      enhancedUrl={eye.processedImage}
+      wasEnhanced={eye.quality.action === "ENHANCE" && !!eye.processedImage}
+      gradCAMUrl={eye.explainability?.image}
+    />
+  ) : (
+    <div className="h-48 animate-pulse rounded-xl bg-slate-200" />
+  );
+}
+export function RecordView({
+  s,
+  history,
+  visit,
+  hospitals,
+  run,
+  refresh,
+}: {
+  s: Session;
+  history: History;
+  visit?: Visit;
+  hospitals: Hospital[];
+  run: Run;
+  refresh: () => Promise<void>;
+}) {
+  const [action, set] = useState("RECAPTURE");
+  const exam =
+    history.exams.find((e) => e.id === visit?.id) ?? history.exams[0];
+  const series = history.exams
+    .map((e) => ({
+      date: new Date(e.screened_at).toLocaleDateString(),
+      Left: e.eyes[0].aiResult?.predictedLevel,
+      Right: e.eyes[1].aiResult?.predictedLevel,
+    }))
+    .reverse();
+  return (
+    <>
+      <section className="card stack">
+        <div className="row justify-between">
+          <h2>{history.patient.alias}</h2>
+          <Button asChild>
+            <a href={"#screen/" + history.patient.id}>New screening</a>
+          </Button>
+        </div>
+        <h3>Screening history</h3>
+        {history.exams.length === 0 && <p>No exams yet.</p>}
+        {history.exams.map((e) => (
+          <a
+            className="row justify-between border-b border-slate-400/25 pb-3"
+            key={e.id}
+            href={"#record/" + history.patient.id + "/" + e.id}
+          >
+            {new Date(e.screened_at).toLocaleString()}
+            <span className="tag">{e.review_status}</span>
+          </a>
+        ))}
+        {series.length > 1 && (
+          <>
+            <h3>Model grade over time</h3>
+            <ResponsiveContainer width="100%" height={205}>
+              <LineChart data={series}>
+                <CartesianGrid strokeDasharray="4 4" />
+                <XAxis dataKey="date" />
+                <YAxis domain={[0, 4]} allowDecimals={false} />
+                <Legend />
+                <Tooltip />
+                <Line dataKey="Left" stroke="#009883" />
+                <Line dataKey="Right" stroke="#be7413" />
+              </LineChart>
+            </ResponsiveContainer>
+            <small>
+              Gaps are ungraded exams. Check model versions before comparing
+              scores.
+            </small>
+          </>
+        )}
+      </section>
+      {exam && (
+        <>
+          <div className="row justify-between">
+            <h2>Results · {new Date(exam.screened_at).toLocaleDateString()}</h2>
+            <Button
+              variant="outline"
+              onClick={() =>
+                run(() =>
+                  download(
+                    s,
+                    "exams/" + exam.id + "/report.pdf",
+                    "screening.pdf",
+                  ),
+                )
+              }
+            >
+              Download PDF
+            </Button>
+          </div>
+          <small>
+            Model {exam.model_version} · {exam.review_status} · Specialist
+            interpretation required
+          </small>
+          <div className="grid2">
+            {exam.eyes.map((eye, i) => (
+              <article className="card stack" key={exam.id + eye.eye}>
+                <div className="row justify-between">
+                  <h2>{eye.eye} eye</h2>
+                  <span className="tag">{eye.quality.status}</span>
+                </div>
+                <Original s={s} exam={exam} index={i} />
+                {eye.aiResult ? (
+                  <>
+                    <h3>
+                      Grade {eye.aiResult.predictedLevel} ·{" "}
+                      {eye.aiResult.predictedClass}
+                    </h3>
+                    <label>
+                      Model score {(100 * eye.aiResult.confidence).toFixed(1)}%
+                      <progress
+                        className="w-full accent-teal-700"
+                        value={eye.aiResult.confidence}
+                        max={1}
+                      />
+                    </label>
+                  </>
+                ) : (
+                  <strong>No grade available</strong>
+                )}
+                <p>{eye.quality.message}</p>
+              </article>
+            ))}
+          </div>
+          {visit?.decisions.map((d, i) => (
+            <div className="card stack" key={i}>
+              <h3>{d.action}</h3>
+              <p>{d.notes}</p>
+              <p>
+                Left {d.left_grade ?? "—"} · Right {d.right_grade ?? "—"} ·
+                Follow-up {d.follow_up || "—"}
+              </p>
+              {d.hospital_id && (
+                <p>
+                  {hospitals.find((h) => h.id === d.hospital_id)?.name ||
+                    d.hospital_id}
+                </p>
+              )}
+            </div>
+          ))}
+          {s.role === "ophthalmologist" &&
+            ["PENDING", "REFER"].includes(exam.review_status) && (
+              <form
+                className="card stack"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const f = new FormData(e.currentTarget);
+                  const data = Object.fromEntries(
+                    [...f].filter(([, v]) => v !== ""),
+                  );
+                  run(async () => {
+                    await request(
+                      s,
+                      "exams/" + exam.id + "/decision",
+                      "POST",
+                      data,
+                    );
+                    await refresh();
+                  });
+                }}
+              >
+                <h2>Clinician verification</h2>
+                <label>
+                  Decision
+                  <select
+                    name="action"
+                    value={exam.review_status === "REFER" ? "VISITED" : action}
+                    onChange={(e) => set(e.target.value)}
+                  >
+                    {exam.review_status === "REFER" ? (
+                      <option value="VISITED">Confirm completed visit</option>
+                    ) : (
+                      <>
+                        <option value="RECAPTURE">Request better images</option>
+                        <option value="CLOSE">Complete review</option>
+                        <option value="REFER">Refer</option>
+                      </>
+                    )}
+                  </select>
+                </label>
+                {action === "REFER" && exam.review_status === "PENDING" && (
+                  <>
+                    <label>
+                      Verified hospital
+                      <select required name="hospital_id">
+                        <option value="">Choose hospital</option>
+                        {hospitals.map((h) => (
+                          <option key={h.id} value={h.id}>
+                            {h.name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="row">
+                      <input name="urgent" type="checkbox" value="true" />
+                      Urgent
+                    </label>
+                  </>
+                )}
+                <div className="grid2">
+                  {["left", "right"].map((side) => (
+                    <label key={side}>
+                      Clinician grade · {side}
+                      <select name={side + "_grade"}>
+                        <option value="">No grade entered</option>
+                        {[0, 1, 2, 3, 4].map((n) => (
+                          <option key={n}>{n}</option>
+                        ))}
+                      </select>
+                    </label>
+                  ))}
+                </div>
+                <label>
+                  Clinical notes
+                  <textarea name="notes" required maxLength={3000} />
+                </label>
+                <label>
+                  Follow-up date
+                  <input type="date" name="follow_up" />
+                </label>
+                <Button>Save signed-in clinician decision</Button>
+              </form>
+            )}
+        </>
+      )}
+    </>
+  );
+}

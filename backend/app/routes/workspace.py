@@ -33,7 +33,7 @@ def listing(db=Depends(connection), user=Depends(clinical)):
         select(patients)
         .where(patients.c.facility == user.facility)
         .order_by(patients.c.consent_at.desc())
-    )
+    ).all()
     audit(db, user, "PATIENT_LIST", user.id)
     return [unseal(row.details) for row in rows]
 
@@ -51,7 +51,7 @@ def queue(db=Depends(connection), user=Depends(clinical)):
         .join(patients)
         .where(exams.c.facility == user.facility, patients.c.facility == user.facility)
         .order_by(exams.c.created.desc())
-    )
+    ).all()
     actions = defaultdict(list)
     for event in db.execute(
         select(events)

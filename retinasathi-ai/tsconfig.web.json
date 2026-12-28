@@ -1,0 +1,1 @@
+{"extends":"./tsconfig.json","compilerOptions":{"target":"ES2022","incremental":false,"types":["vite/client","node"],"plugins":[]},"include":["web","vite.config.ts"]}

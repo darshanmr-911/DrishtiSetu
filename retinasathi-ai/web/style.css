@@ -1,0 +1,240 @@
+@import "tailwindcss" source(none);
+@source "./";
+@source "../src/components/screening/GradCAMViewer.tsx";
+:root {
+  font-family: Inter, "Segoe UI", system-ui, sans-serif;
+  --bg: #f3f7f7;
+  --paper: white;
+  --ink: #123139;
+  --muted: #516974;
+  --line: #d7e4e4;
+  --accent: #096b60;
+  color: var(--ink);
+  background: var(--bg);
+}
+:root.dark {
+  color-scheme: dark;
+  --bg: #0b1b22;
+  --paper: #142c35;
+  --ink: #effafa;
+  --muted: #b2cacc;
+  --line: #345059;
+  --accent: #71ddc8;
+}
+button,
+a,
+select {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: wait;
+}
+h1,
+h2,
+h3 {
+  line-height: 1.18;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+}
+h1 {
+  font-size: clamp(1.75rem, 3vw, 2.5rem);
+}
+h2 {
+  font-size: 1.23rem;
+}
+h3 {
+  font-size: 1.05rem;
+}
+p,
+small,
+.muted {
+  color: var(--muted);
+}
+p {
+  line-height: 1.65;
+}
+small {
+  font-size: 0.86rem;
+}
+.card {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: clamp(16px, 2vw, 28px);
+  min-width: 0;
+  overflow-wrap: anywhere;
+  box-shadow: 0 5px 22px #03272e03;
+}
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.grid2,
+.tiles {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
+}
+.tiles {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+}
+label {
+  display: grid;
+  gap: 6px;
+  font-size: 0.93rem;
+  font-weight: 550;
+}
+input:not([type="checkbox"], [type="range"]),
+select,
+textarea {
+  background: var(--paper);
+  width: 100%;
+  padding: 11px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  min-width: 0;
+  color: var(--ink);
+}
+input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  accent-color: teal;
+}
+:focus-visible {
+  outline: 3px solid #24ada1;
+  outline-offset: 3px;
+}
+.brand {
+  font-size: 1.4rem;
+  font-weight: 750;
+  letter-spacing: -0.05em;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.mark {
+  background: #007d70;
+  border-radius: 14px;
+  color: white;
+  padding: 9px;
+  display: inline-flex;
+}
+.kicker {
+  font-size: 0.74rem;
+  letter-spacing: 0.14em;
+  font-weight: 750;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.hero {
+  background:
+    radial-gradient(ellipse at 79% 45%, #134a50, transparent 42%),
+    linear-gradient(115deg, #061c2b, #062831);
+  color: #f9fefd;
+  overflow: hidden;
+}
+.hero p {
+  color: #c0d5dd;
+}
+.hero .kicker {
+  color: #81e5cd;
+}
+.wrap {
+  max-width: 1240px;
+  margin: auto;
+  padding-inline: clamp(18px, 5vw, 66px);
+}
+.hero h1 {
+  font-size: clamp(2.65rem, 5.4vw, 5rem);
+  line-height: 1.06;
+  letter-spacing: -0.052em;
+}
+.orbit {
+  aspect-ratio: 1;
+  position: relative;
+  display: grid;
+  place-items: center;
+  background: repeating-radial-gradient(
+    closest-side,
+    transparent 0 81%,
+    #9cefd52b 81.2% 81.45%,
+    transparent 81.6% 91%,
+    #9cefd51a 91.2% 91.55%,
+    transparent 91.6% 100%
+  );
+}
+.orbit > div {
+  position: absolute !important;
+  inset: 0;
+}
+.rail {
+  background: #082b34;
+  color: #d9ecee;
+  width: 248px;
+  flex-shrink: 0;
+  height: 100dvh;
+  position: sticky;
+  top: 0;
+  overflow: auto;
+  padding: 22px 14px;
+  z-index: 10;
+}
+.rail a {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  border-radius: 11px;
+  padding: 12px 14px;
+  font-size: 0.95rem;
+}
+.rail a:hover,
+.rail a.active {
+  background: #11504f;
+  color: #a9ffea;
+}
+header.bar {
+  padding: 12px clamp(14px, 3vw, 44px);
+  border-bottom: 1px solid var(--line);
+  background: var(--paper);
+}
+.page {
+  max-width: 1250px;
+  margin: auto;
+  padding: clamp(15px, 3vw, 44px);
+}
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  font-size: 0.8rem;
+  color: var(--accent);
+  padding: 6px 11px;
+  background: #0ab69d15;
+  border-radius: 9px;
+}
+@media (max-width: 850px) {
+  .rail {
+    position: fixed;
+    left: 0;
+    box-shadow: 0 0 0 100vw #00131e52;
+  }
+  .orbit {
+    max-height: 360px;
+    width: min(100%, 360px);
+    margin: auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
