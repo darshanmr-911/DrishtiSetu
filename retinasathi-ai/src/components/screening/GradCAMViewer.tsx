@@ -14,7 +14,7 @@
  *
  * Spec §26-27.
  */
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef } from 'react';
 import { Info } from 'lucide-react';
 
 type ViewTab = 'original' | 'enhanced' | 'attention';
@@ -117,7 +117,8 @@ export const GradCAMViewer: React.FC<GradCAMViewerProps> = ({
             aria-hidden
           >
             {gradCAMUrl ? (
-              // Real MATLAB Grad-CAM Image
+              // Browser-only data URLs must stay out of remote image optimizers.
+              // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={gradCAMUrl}
                 alt="Actual Model Attention Heatmap"
