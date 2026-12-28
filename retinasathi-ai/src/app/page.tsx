@@ -310,7 +310,7 @@ export default function LandingPage() {
             <ScanLine className="text-[#4FD1C5]" size={24} aria-hidden />
             <h3 className="font-heading text-lg font-semibold">Fast Field Screening</h3>
             <p className="text-sm text-[#9FB3BD]">
-              Clinical routes load zero 3D bundles, keeping the screening workflow light, high-contrast, and usable on low-end Android phones.
+              Clinical routes load zero 3D bundles, keeping the screening workflow light, high-contrast, and usable on low-end devices.
             </p>
           </div>
           <div className="p-6 rounded-[14px] bg-white/[0.04] border border-white/10 space-y-3">
@@ -330,7 +330,7 @@ export default function LandingPage() {
         </div>
 
         <div className="mt-12 flex flex-wrap items-center justify-between gap-4 pt-8 border-t border-white/10 text-xs text-[#9FB3BD]">
-          <p>NetraMitra · Smart India Hackathon 2026 (PS 26038) · MIT License</p>
+          <p>DrishtiSetu · Smart India Hackathon 2026 (PS 26038) · MIT License</p>
           <div className="flex items-center gap-4">
             <Link href="/dashboard" className="hover:text-white underline">
               Open Clinical App
