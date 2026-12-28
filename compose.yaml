@@ -1,0 +1,40 @@
+name: drishtisetu
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: drishtisetu
+      POSTGRES_USER: drishtisetu
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set a random hex password}
+    volumes:
+      - database:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U drishtisetu"]
+      interval: 5s
+      timeout: 4s
+      retries: 15
+  api:
+    build:
+      context: backend
+      dockerfile: Dockerfile.web
+    environment:
+      DATABASE_URL: postgresql+psycopg://drishtisetu:${POSTGRES_PASSWORD}@db/drishtisetu
+      RECORD_KEY: ${RECORD_KEY:?set a Fernet key}
+      JWT_SECRET: ${JWT_SECRET:?set an independent JWT secret}
+    command: ["sh","-ec","alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --no-access-log"]
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 10s
+      timeout: 4s
+      retries: 10
+  web:
+    build: retinasathi-ai
+    ports: ["127.0.0.1:8080:80"]
+    depends_on:
+      api:
+        condition: service_healthy
+volumes:
+  database:
