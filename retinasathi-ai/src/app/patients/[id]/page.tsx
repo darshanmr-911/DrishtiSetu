@@ -3,7 +3,7 @@
  * Patient Detail & Screening Timeline — NetraMitra
  * Route: /patients/[id]
  */
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import {
