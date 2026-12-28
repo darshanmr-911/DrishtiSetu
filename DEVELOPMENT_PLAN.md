@@ -56,3 +56,5 @@ e136ce9 classification pipeline. Phase 2 partial • research/attention.py and t
 bdd0421 quality checks. Phase 4 partial • new bilateral service and updated route, schema and tests. 15 backend passes, one compiled skip. Explicit laterality, duplicate-byte rejection, per-eye evidence and pending clinician decision. No authorized referral protocol. Next storage and access controls.
 
 79e5072 bilateral contract. Phase 5 partial • backend registry, migration c6047f13a736, operator provisioning, auth and tests added. Config, Docker exclusions and requirements updated. 17 passes and 1 compiled skip with SQLite migration and schema check, encrypted bilateral retry, conflict, consent and facility tests. Docker daemon unavailable and no psql, PostgreSQL pending. Stateless legacy endpoints remain local-only by deployment convention. Next Flutter companion.
+
+d2fe9ad registry. Phase 6 partial • new mobile Android project, API client, login, registration, dual upload and grade/retake text. Flutter analyze clean, one widget test passed. Partial translations only. No device verification or signing. Next encrypted queue.
