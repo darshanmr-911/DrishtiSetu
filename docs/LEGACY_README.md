@@ -7,7 +7,7 @@ Research prototype for synthetic demonstrations only. See [acceptance ledger](DE
 
 **One-line summary:** NetraMitra is an explainable AI retinal screening prototype. It combines a MATLAB deep learning pipeline, a FastAPI backend, Google Gemini 2.5 Flash-Lite explanations, and a Next.js web app for rural Diabetic Retinopathy (DR) screening.
 
-> **Smart India Hackathon (SIH) 2026** | Problem Statement ID: **26038** | Organization: **MathWorks** | Category: **Software** | Theme: **MedTech / BioTech / HealthTech**  
+> **Smart India Hackathon (SIH) 2026** | Problem Statement ID: **26038** | Organization: **MathWorks** | Category: **Software** | Theme: **MedTech / BioTech / HealthTech**
 > **Naming note:** The project is named **NetraMitra** in the app, API, and docs. The GitHub repo (`RetinaSathi`) and `retinasathi-ai/` folder keep the older name.
 
 ---

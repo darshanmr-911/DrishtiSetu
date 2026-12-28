@@ -1,7 +1,7 @@
 """registry
 
 Revision ID: c6047f13a736
-Revises: 
+Revises:
 Create Date: 2026-12-28 20:02:23.980978
 
 """
