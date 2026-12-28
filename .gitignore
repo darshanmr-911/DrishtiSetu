@@ -17,3 +17,15 @@ build/
 *.egg-info/
 backend/deployment_artifacts/build/
 *.mat
+
+/datasets/
+/artifacts/
+*.pth
+*.pt
+*.onnx
+*.tflite
+*.sqlite*
+*.db
+*.jks
+*.keystore
+key.properties
