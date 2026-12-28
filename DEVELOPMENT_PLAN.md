@@ -1,0 +1,46 @@
+# NetraSetu • SIH26038
+
+Baseline eb7223d on main, local development branch feat/netrasetu-complete-platform.
+Requirements source is the pasted brief. Neither SIH2026-IDEA-Presentation-Format.pdf nor DOC-20260826-WA0009.pdf was found locally or in connected Drive. Reconcile slide constraints and problem wording before sign-off. NetraMitra is the existing UI name and RetinaSathi the repository name.
+
+## Phase 0 audit
+
+| Feature | Current status | Problems | Required improvements | Priority |
+|---|---|---|---|---|
+| Next.js interface | Partially implemented | TypeScript passes, no browser proof. English, Kannada and Hindi resources exist | Preserve design and test accessibility, translations and devices | P1 |
+| FastAPI screening | Broken | Default emits grade 2 and original as attention. Eye ignored, bytes unbounded, header-only check, internal errors exposed | Fail closed, decode safely, test malformed model responses | P0 |
+| MATLAB classifier | Requires validation | Docker expects external retinasathimodel. No runtime on PATH, weights, training sources or labeled data in checkout | Verify provenance, contract and independent results | P0 |
+| Training and evaluation | Not implemented | No split manifests or reproducible metrics | Phase 1 below | P0 |
+| Explanation | Partially implemented | Optional Gemini trusts supplied grades, disabled mode fabricates text. No independent lesion evidence | Local evidence only, consent gate external use, calibrate | P0 |
+| Storage and security | Not implemented | No schema, migrations, authentication, facility checks, audit, limits or consent. Browser session stores images | Restrict to synthetic testing, implement phases 5 and 12 before real use | P0 |
+| Patients, review, analytics and reports | Partially implemented | API service inherits mock service, demo fixtures and ephemeral state duplicate server concepts | Isolate demo routes and replace with authorized persistence | P0 |
+| Flutter and offline | Not implemented | No Flutter project, local database, device model or sync | Add companion app, retain web | P1 |
+| Referral and notifications | Not implemented | No verified directory, protocol, messaging or follow-up system | Obtain verified sources and clinical approval | P1 |
+| Vessel analysis and simulation | Requires validation | Simulation UI alone cannot demonstrate DRIVE results or measured throughput | Phase 11 | P2 |
+| Operations | Partially implemented | Health endpoint reports configuration, Docker downloads unchecked artifacts, no CI or Compose | Verify build, pin artifacts, separate readiness | P1 |
+| Tests | Partially implemented | Python 3.12 baseline 9 passed, compiled test skipped. Web tsc passes. No cross-system proof | Add failure paths and real artifact gates | P0 |
+
+## Acceptance ledger
+
+Progress = passed whole phase gates / 16, equally weighted. Initially 0/16 (0%). Partial work earns no completed phase. Each row remains open until evidence is recorded.
+
+0. Reconcile both PDFs and verify audit inventory.
+1. Validate licensed APTOS, IDRiD or Messidor manifests, prevent group leakage, reproduce B0 checkpoint and report held-out and external metrics. DRIVE is for vessels.
+2. Check CAM/++ alignment and controls, calibration, uncertainty, disagreement and independent four-lesion mask performance.
+3. Test pre-inference quality and retake guidance on labeled capture failures including orientation, obstruction and non-retinal inputs.
+4. Round-trip repeated bilateral exams with image provenance, review and approved combined referral.
+5. Migrate PostgreSQL, exercise JWT, four roles, facility isolation, patient history, referrals, reminders and audit via OpenAPI.
+6. Test Flutter registration through report, progression, voice, settings and sync in three languages on low-end Android.
+7. Airplane-mode device test with encrypted SQLite, measured quantization, model versions, local PDF, voice and hospital search, retry/conflict replay.
+8. Verify directory, distance, hours, urgency, scheme caveats, maps, consent, sharing and visit tracking.
+9. Exercise authorized image review, corrections, recapture, notes and immutable history without retraining.
+10. Verify district aggregates, suppression, workload, geographic trends, planning and PDF/XLSX exports.
+11. Score MATLAB masks against DRIVE manual labels. Document optional queue simulation assumptions separately.
+12. Verify TLS, token lifecycle, image authorization, retention, backup restore and applicable Indian privacy/device review.
+13. Pass negative, performance, integration and end-to-end suites including offline recovery.
+14. Verify Compose, CI, migrations, monitoring, cost plan and signed build if keys available. No external deployment.
+15. Rehearse synthetic SIH workflow online and offline with evidence, diagrams, manuals, slides and Q&A.
+
+## Run log
+
+Audit inspected tracked sources, branch history, configuration and dependencies. Installed missing dependencies in ignored environments. Baseline commands from backend and web respectively were .venv/bin/python -m pytest -q and npx tsc --noEmit. Next remove fabricated results before research work. Use git show --name-status for file lists per commit.
