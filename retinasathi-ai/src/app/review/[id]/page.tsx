@@ -19,7 +19,7 @@
 
 import React, { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams } from 'next/navigation';
 import {
   ArrowLeft,
   CheckCircle,
@@ -147,7 +147,6 @@ const OverrideComparisonPanel: React.FC<{ reviewCase: ReviewCase }> = ({ reviewC
 
 export default function ClinicalReviewPage() {
   const params = useParams<{ id: string }>();
-  const router = useRouter();
   const screeningId = params.id;
 
   const [reviewCase, setReviewCase] = useState<ReviewCase | null>(null);
@@ -191,7 +190,6 @@ export default function ClinicalReviewPage() {
   }, [screeningId]);
 
   // Compute derived completion flag without redundant setState in effect
-  const isCompletedReview = submitSuccess || reviewCase?.reviewStatus === 'COMPLETED';
 
   const handleSubmit = useCallback(async () => {
     if (!reviewCase) return;
