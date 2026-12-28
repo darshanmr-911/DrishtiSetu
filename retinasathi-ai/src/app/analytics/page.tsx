@@ -5,18 +5,17 @@
  */
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { BarChart2, Calendar, ClipboardList, ShieldAlert, ArrowRight, Eye } from 'lucide-react';
+import { BarChart2, ShieldAlert, ArrowRight, Eye } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Card } from '@/components/ui/Card';
 import { KPICard } from '@/components/ui/KPICard';
 import { Button } from '@/components/ui/Button';
-import { DemoBadge, DRLevelBadge, ReferralBadge, ReviewBadge } from '@/components/ui/StatusBadge';
+import { DRLevelBadge, ReferralBadge } from '@/components/ui/StatusBadge';
 import { ReviewCaseStatusBadge } from '@/components/review/ReviewStatusBadge';
 import { PageLoading } from '@/components/ui/LoadingState';
 import { screeningService } from '@/services/screeningService';
 import type { AnalyticsSummary, ValidationMetrics } from '@/types/analytics';
-import { DR_CLASS_MAP } from '@/types/screening';
 
 type TimeRange = 'today' | '7days' | '30days' | 'all';
 
