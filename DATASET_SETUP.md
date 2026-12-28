@@ -1,4 +1,6 @@
-# Research data setup
+# DrishtiSetu research data setup
+
+Keep datasets and trained weights outside the Vite public directory. Use the administrator Settings page for browser export checks. The service worker must never cache raw patient images or dataset archives.
 
 No dataset, trained retinal model, MATLAB package, checkpoint or training script was present in the baseline working tree. The PNGs under docs are UI screenshots. Never train on screenshots or treat ImageNet parameters as retinal predictions.
 
@@ -39,3 +41,5 @@ Keep run.json, history.jsonl, best.pt and metrics.json together with source revi
 ## Browser transport verification
 
 From the repository root, run `backend/.venv/bin/python -m research.export artifacts/run-001` on an existing matching checkpoint and metrics file. This checks the checkpoint digest, exports the five-logit model, runs a fixed non-image tensor through PyTorch and ONNX Runtime CPU, and writes classifier.onnx and probe.json. Use the administrator Settings form to compare the browser WASM output. Trust only operator-supplied artifacts. A matching digest checks file pairing, not publisher identity. This probe excludes image preprocessing, calibration, real-data performance and clinical validation.
+
+Historical commit 6085a32 contains netTrained.mat and a compiled MATLAB archive under backend/deployment_artifacts. They were removed from the working tree in 8708449. Their provenance, preprocessing and evaluation remain unverified. They are not loaded by the website or used for reported tests.
