@@ -1,6 +1,6 @@
 > Archived NetraMitra notes. Use the root README for DrishtiSetu.
 
-# NetraSetu • SIH26038
+# DrishtiSetu • archived implementation notes
 
 Research prototype for synthetic demonstrations only. See [acceptance ledger](DEVELOPMENT_PLAN.md). Existing screenshots and architecture notes describe the earlier NetraMitra demo. No trained model is bundled. API results are memory-only and lost on reload. Use npm run dev with NEXT_PUBLIC_SCREENING_MODE=mock only for isolated UI fixtures.
 
@@ -8,7 +8,7 @@ Research prototype for synthetic demonstrations only. See [acceptance ledger](DE
 **One-line summary:** NetraMitra is an explainable AI retinal screening prototype. It combines a MATLAB deep learning pipeline, a FastAPI backend, Google Gemini 2.5 Flash-Lite explanations, and a Next.js web app for rural Diabetic Retinopathy (DR) screening.
 
 > **Smart India Hackathon (SIH) 2026** | Problem Statement ID: **26038** | Organization: **MathWorks** | Category: **Software** | Theme: **MedTech / BioTech / HealthTech**
-> **Naming note:** The project is named **NetraMitra** in the app, API, and docs. The GitHub repo (`RetinaSathi`) and `retinasathi-ai/` folder keep the older name.
+> Current project and repository name — DrishtiSetu.
 
 ---
 
@@ -75,7 +75,7 @@ NetraMitra breaks screening into four clear steps:
 ## Folder Map (Folder -> Purpose)
 
 ```text
-RetinaSathi/
+DrishtiSetu/
 ├── backend/
 │   ├── app/
 │   │   ├── main.py                  # FastAPI app, CORS, and /health route
