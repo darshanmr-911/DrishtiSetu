@@ -1,4 +1,7 @@
-name: Website verification
+name: DrishtiSetu website verification
+concurrency:
+  group: website-${{ github.ref }}
+  cancel-in-progress: true
 on: [push, pull_request]
 permissions:
   contents: read
@@ -21,6 +24,8 @@ jobs:
       - working-directory: retinasathi-ai
         run: |
           npm ci
+          npm run lint
+          npx tsc -p tsconfig.web.json
           npm run build
           npx playwright install chromium --only-shell --with-deps
           npm run test:web
