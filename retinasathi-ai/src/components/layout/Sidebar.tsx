@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * Sidebar — NetraMitra Layout Component
+ * Sidebar — DrishtiSetu Layout Component
  *
  * Persistent left navigation sidebar.
  * - Icons + text labels
@@ -184,7 +184,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ mobileOpen = false, onMobileCl
           {!isCollapsed && (
             <div className="min-w-0">
               <p className="text-[13px] font-bold text-white leading-tight truncate">
-                NetraMitra
+                DrishtiSetu
               </p>
               <p className="text-[10px] text-[#7A96AE] leading-tight truncate">
                 Retinal Screening
