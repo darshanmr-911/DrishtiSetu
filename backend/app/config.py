@@ -2,6 +2,10 @@ import os
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
+    database_url: str = ""
+    jwt_secret: str = ""
+    record_key: str = ""
+    model_version: str = ""
     matlab_mode: str = os.getenv("MATLAB_MODE", "disabled")
     allowed_origins: str = os.getenv("ALLOWED_ORIGINS", "http://localhost:3000")
     

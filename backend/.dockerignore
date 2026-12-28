@@ -16,3 +16,6 @@ build/
 # Git
 .git/
 .gitignore
+.venv/
+*.db
+*.sqlite*

@@ -54,3 +54,5 @@ e136ce9 classification pipeline. Phase 2 partial • research/attention.py and t
 30df8b2 attention maps. Phase 3 partial • added services/quality.py and updated screening route and tests. 14 backend passes, one compiled skip. Conservative size, exposure, obscuration and detail rejection only. Orientation and retinal identity require validation. Next bilateral data contract and persistence.
 
 bdd0421 quality checks. Phase 4 partial • new bilateral service and updated route, schema and tests. 15 backend passes, one compiled skip. Explicit laterality, duplicate-byte rejection, per-eye evidence and pending clinician decision. No authorized referral protocol. Next storage and access controls.
+
+79e5072 bilateral contract. Phase 5 partial • backend registry, migration c6047f13a736, operator provisioning, auth and tests added. Config, Docker exclusions and requirements updated. 17 passes and 1 compiled skip with SQLite migration and schema check, encrypted bilateral retry, conflict, consent and facility tests. Docker daemon unavailable and no psql, PostgreSQL pending. Stateless legacy endpoints remain local-only by deployment convention. Next Flutter companion.

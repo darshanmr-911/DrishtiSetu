@@ -1,0 +1,86 @@
+from io import BytesIO
+from uuid import uuid4
+import secrets
+
+import pytest
+from alembic import command
+from alembic.config import Config
+from argon2 import PasswordHasher
+from cryptography.fernet import Fernet
+from fastapi.testclient import TestClient
+from PIL import Image
+from sqlalchemy import select
+
+from app.config import settings
+from app.main import app
+from app.registry import engine, accounts, patients, events
+
+
+@pytest.fixture
+def registry(tmp_path, monkeypatch):
+    engine.cache_clear()
+    monkeypatch.setattr(settings, "database_url", f"sqlite:///{tmp_path}/test.db")
+    monkeypatch.setattr(settings, "record_key", Fernet.generate_key().decode())
+    monkeypatch.setattr(settings, "jwt_secret", secrets.token_hex(32))
+    monkeypatch.setattr(settings, "model_version", "fixture")
+    command.upgrade(Config("alembic.ini"), "head")
+    command.check(Config("alembic.ini"))
+    client = TestClient(app)
+    password = secrets.token_urlsafe()
+    hashed = PasswordHasher().hash(password)
+
+    def session(name, role="worker", facility="A"):
+        with engine().begin() as db:
+            db.execute(accounts.insert().values(username=name, role=role, facility=facility, password_hash=hashed))
+        res = client.post("/api/v1/login", json={"username": name, "password": password})
+        return {"Authorization": "Bearer " + res.json()["access_token"]}
+
+    yield client, session
+    engine().dispose()
+    engine.cache_clear()
+
+
+def register(client, headers):
+    data = {"alias": "synthetic-only", "id": str(uuid4()), "consent": True}
+    url = "/api/v1/patients"
+    assert client.post(url, json=data, headers=headers).is_success
+    return url + "/" + data["id"], data
+
+
+def test_isolation(registry):
+    client, session = registry
+    worker = session("worker")
+    url, data = register(client, worker)
+    assert client.get(url).status_code == 401
+    assert client.get(url, headers=session("other", facility="B")).status_code == 404
+    assert client.get(url, headers=session("district", "district")).status_code == 403
+    assert client.get(url, headers=worker).json()["patient"] == data
+    for fields, code in [({}, 200), ({"alias": "changed"}, 409), ({"consent": False}, 422)]:
+        assert client.post("/api/v1/patients", json={**data, **fields}, headers=worker).status_code == code
+    with engine().connect() as db:
+        assert b"synthetic-only" not in db.scalar(select(patients.c.details))
+        assert list(db.scalars(select(events.c.action))).count("REGISTER") == 1
+
+
+def upload(client, worker, url):
+    files = {}
+    for name, color in [("left", 0), ("right", 255)]:
+        buf = BytesIO()
+        Image.new("L", (512, 512), color).save(buf, "PNG")
+        files[name] = (name+".png", buf.getvalue())
+    key = str(uuid4())
+    exam = url + "/exams/" + key
+    for _ in range(2):
+        assert client.put(exam, files=files, headers=worker).json()["retake"] == ["LEFT", "RIGHT"]
+    assert len(client.get(url, headers=worker).json()["exams"]) == 1
+    image = client.get(f"/api/v1/exams/{key}/images/LEFT", headers=worker)
+    assert image.content == files["left"][1]
+    assert client.put(exam, files={**files, "right": files["left"]}, headers=worker).status_code == 409
+    return key
+
+
+def test_exam(registry):
+    client, session = registry
+    worker = session("worker")
+    url, _ = register(client, worker)
+    upload(client, worker, url)
