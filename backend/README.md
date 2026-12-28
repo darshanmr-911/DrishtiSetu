@@ -2,7 +2,7 @@
 
 See the [current website setup](../README.md). The following historical notes describe the earlier implementation and include obsolete mock instructions.
 
-# 👁️ NetraMitra Backend
+# 👁️ Historical Backend
 
 > **Smart India Hackathon (SIH) 2026** — Problem Statement ID 26038 (MathWorks)  
 > Python FastAPI backend bridging the MATLAB screening engine, Gemini LLM explainability, and Next.js frontend.
