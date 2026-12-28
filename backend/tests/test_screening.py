@@ -42,11 +42,7 @@ def test_missing_model(monkeypatch):
 
 @pytest.mark.skipif(os.getenv("MATLAB_MODE") != "compiled", reason="Only run in compiled mode")
 def test_compiled_aptos_image():
-    # The actual image path for the integration test
-    # tests/test_screening.py is 3 levels deep from NetraMitra root
-    base_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..', '..', '..'))
-    img_path = os.path.join(base_dir, 'OneDrive', 'Desktop', 'Documents', 'MATLAB', 'data', 'APTOS', 'train_images', '000c1434d8d7.png')
-    
+    img_path = os.getenv("APTOS_TEST_IMAGE", "../datasets/aptos/train_images/000c1434d8d7.png")
     if not os.path.exists(img_path):
         pytest.skip(f"Test image not found at {img_path}")
         
@@ -93,3 +89,17 @@ def test_incomplete_compiled_output():
         service.screen_image(buf.getvalue())
     assert failure.value.status_code == 500
     assert "confidence" not in failure.value.detail
+
+
+@pytest.mark.parametrize("gray,hint", [(0, "dark"), (255, "bright"), (95, "Refocus")])
+def test_retake_before_inference(gray, hint, monkeypatch):
+    from app.routes.screening import matlab_service
+    from PIL import Image
+    monkeypatch.setattr(matlab_service, "screen_image", lambda *_: pytest.fail("inference called"))
+    buf = io.BytesIO()
+    Image.new("L", (512, 512), gray).save(buf, "PNG")
+    response = client.post("/api/v1/screenings", files={"image": ("x.png", buf.getvalue())})
+    payload = response.json()
+    assert payload["status"] == "UNGRADABLE"
+    assert hint in payload["quality"]["message"]
+    assert payload["aiResult"] is None

@@ -2,6 +2,9 @@
 from app.schemas import ScreeningResponse, ExplanationRequest, ExplanationResponse
 from app.services.matlab_service import MatlabScreeningService
 from app.services.explanation_service import ExplanationService
+from uuid import uuid4
+from app.schemas import QualityDetail
+from app.services.quality import retake_reason
 from app.config import settings
 from app.utils.image_utils import validate_image_format
 
@@ -25,6 +28,13 @@ def create_screening(
     
     if not validate_image_format(contents):
         raise HTTPException(status_code=400, detail="Unsupported image format. Use JPEG, PNG or WebP.")
+
+    reason = retake_reason(contents)
+    if reason:
+        return ScreeningResponse(
+            screeningId=str(uuid4()), status="UNGRADABLE",
+            quality=QualityDetail(status="UNGRADABLE", action="RECAPTURE", message=reason)
+        )
 
     try:
         response = matlab_service.screen_image(contents, patient_id)
