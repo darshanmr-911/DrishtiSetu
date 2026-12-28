@@ -1,4 +1,4 @@
-# NetraMitra — MATLAB Integration Contract
+# DrishtiSetu — MATLAB Integration Contract
 
 ## 1. Current Frontend Service Interface
 The frontend relies on `IScreeningService` (located in `src/services/screeningService.ts`). To transition from `MockScreeningService` to a live MATLAB backend without UI changes, the backend only needs to fulfill the `processScreening` operation. The remaining methods (Patients, Reports, Analytics, Reviews) are currently handled by the frontend's persistence layer (which will eventually be a database, but remain mocked/in-memory for now). 
@@ -93,7 +93,7 @@ Example Response for Ungradable:
 The MATLAB backend **only** deals with AI Prediction. It has zero knowledge of the Clinical Review. The UI and the frontend service layer guarantee that the AI prediction (Layer 1) remains immutable in the database/store, while Human Overrides (Layer 3) are tracked completely separately via the `ClinicalReviewSubmission` schema. MATLAB never overwrites a clinician's grade, and a clinician never overwrites MATLAB's original output.
 
 ## 11. Environment Variables Required
-To support the transition without UI changes, `netramitra-frontend/.env` will need:
+To support the transition without UI changes, `retinasathi-ai/.env` will need:
 ```
 MATLAB_API_URL=http://localhost:9900/api/analyze
 MATLAB_API_KEY=your_secure_key_here
