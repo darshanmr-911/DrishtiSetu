@@ -1,6 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:uuid/uuid.dart';
+
+import 'dart:async';
+
+import 'outbox.dart';
 
 import 'api.dart';
 
@@ -29,6 +32,11 @@ class _ScreeningState extends State<Screening> {
       password = TextEditingController(),
       alias = TextEditingController();
   Api? api;
+  Outbox? box;
+  Timer? retry;
+  int pending = 0;
+  List<Map<String, Object?>> visits = [];
+
   bool busy = false, consent = false;
   String status = '';
   XFile? left, right;
@@ -37,6 +45,8 @@ class _ScreeningState extends State<Screening> {
 
   @override
   void dispose() {
+    retry?.cancel();
+    box?.db.close();
     name.dispose();
     password.dispose();
     alias.dispose();
@@ -62,25 +72,39 @@ class _ScreeningState extends State<Screening> {
   Future<void> signIn() async {
     final session = await Api.login(name.text.trim(), password.text);
     password.clear();
+    box = await Outbox.open(session);
     api = session;
+    retry = Timer.periodic(const Duration(minutes: 2), (_) {
+      if (mounted && !busy && pending > 0) run(sync);
+    });
+    await refresh();
+    if (pending > 0) await sync();
+  }
+
+  Future<void> refresh() async {
+    pending = await box!.pending();
+    visits = await box!.history();
+  }
+
+  Future<void> sync() async {
+    try {
+      await box!.flush(summary);
+      status = 'Synchronized';
+    } finally {
+      await refresh();
+    }
   }
 
   Future<void> save() async {
-    final id = const Uuid().v4();
-    await api!.register(id, alias.text.trim());
-    status = 'Registered';
-    if (left != null && right != null) {
-      final report = await api!.upload(
-        id,
-        const Uuid().v4(),
-        await left!.readAsBytes(),
-        await right!.readAsBytes(),
-      );
-      status = summary(report);
-    }
+    await box!.add(alias.text.trim(), [
+      if (left != null) await left!.readAsBytes(),
+      if (right != null) await right!.readAsBytes(),
+    ]);
     alias.clear();
     consent = false;
     left = right = null;
+    await refresh();
+    await sync();
   }
 
   String summary(Map<String, dynamic> report) {
@@ -142,6 +166,11 @@ class _ScreeningState extends State<Screening> {
               onPressed: busy
                   ? null
                   : () => setState(() {
+                      retry?.cancel();
+                      box?.db.close();
+                      box = null;
+                      visits = [];
+                      pending = 0;
                       api = null;
                       alias.clear();
                       left = right = null;
@@ -215,6 +244,22 @@ class _ScreeningState extends State<Screening> {
                       : null,
                   child: Text(tr('Save', 'सहेजें', 'ಉಳಿಸಿ')),
                 ),
+              ],
+              if (api != null) ...[
+                OutlinedButton(
+                  onPressed: () => run(sync),
+                  child: Text('Sync · $pending pending'),
+                ),
+                const Text(
+                  'Offline AI unavailable. Pending uploads have no grade or attention map.',
+                ),
+                for (final visit in visits)
+                  ListTile(
+                    title: Text(visit['alias'] as String),
+                    subtitle: Text(
+                      "${visit['created']}\n${visit['result'] ?? 'Pending'}",
+                    ),
+                  ),
               ],
               if (busy) const LinearProgressIndicator(),
               Semantics(
