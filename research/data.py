@@ -1,4 +1,5 @@
 """Prepare one development cohort or a completely independent external cohort."""
+
 import csv
 import hashlib
 from dataclasses import dataclass
@@ -41,7 +42,9 @@ def read_manifest(filename, excluded=()):
                 raise ValueError(f"Missing patient group at line {line}")
             group = group or digest
             if digest in seen or group in groups:
-                raise ValueError(f"Duplicate image or external patient overlap at line {line}")
+                raise ValueError(
+                    f"Duplicate image or external patient overlap at line {line}"
+                )
             seen.add(digest)
             samples.append(Sample(path, int(row["grade"]), group, digest))
     if len({r.grade for r in samples}) != 5:
@@ -66,7 +69,9 @@ def preprocess(im):
     y, x = np.where(mask)
     if not len(x):
         raise ValueError("No visible field")
-    crop = pixels[y.min():y.max()+1, x.min():x.max()+1]
+    crop = pixels[y.min() : y.max() + 1, x.min() : x.max() + 1]
     lab = cv2.cvtColor(crop, cv2.COLOR_RGB2LAB)
     lab[:, :, 0] = cv2.createCLAHE(2.0, (8, 8)).apply(lab[:, :, 0])
-    return ImageOps.pad(Image.fromarray(cv2.cvtColor(lab, cv2.COLOR_LAB2RGB)), (224, 224))
+    return ImageOps.pad(
+        Image.fromarray(cv2.cvtColor(lab, cv2.COLOR_LAB2RGB)), (224, 224)
+    )

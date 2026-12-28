@@ -83,3 +83,19 @@ test("district and admin roles", async ({ page }) => {
   await sign(page, "admin");
   await expect(page.getByText(/recorded audit events/)).toBeVisible();
 });
+
+test("administrator checks local ONNX numerical parity", async ({ page }) => {
+  test.skip(!process.env.PROBE_DIR, "Requires a local numerical test export");
+  await sign(page, "admin");
+  await page.locator('nav a[href="#settings"]').click();
+  await page
+    .locator("input[name=weights]")
+    .setInputFiles(process.env.PROBE_DIR + "/classifier.onnx");
+  await page
+    .locator("input[name=probe]")
+    .setInputFiles(process.env.PROBE_DIR + "/probe.json");
+  await page.getByText("Verify export").click();
+  await expect(page.getByText(/Numerical probe passed/)).toBeVisible({
+    timeout: 15000,
+  });
+});

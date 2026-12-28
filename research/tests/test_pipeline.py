@@ -6,7 +6,11 @@ from research.metrics import evaluate, fit_temperature
 
 
 def test_group_split():
-    rows = [Sample(None, i % 5, str(i), str(i*2+j)) for i in range(100) for j in range(2)]
+    rows = [
+        Sample(None, i % 5, str(i), str(i * 2 + j))
+        for i in range(100)
+        for j in range(2)
+    ]
     parts = split(rows, 38)
     assert parts == split(rows, 38)
     assert sum(len({r.group for r in p}) for p in parts.values()) == 100
@@ -33,6 +37,7 @@ def test_metrics():
 
 def test_b0_forward(tmp_path):
     from research.train import predict, efficientnet_b0, torch
+
     torch.set_num_threads(2)
     path = tmp_path / "fixture.png"
     Image.effect_noise((256, 256), 50).save(path)
@@ -46,10 +51,27 @@ def test_attention(method):
     import torch
     from types import SimpleNamespace
     from research.attention import attention
-    model = SimpleNamespace(training=False, features=torch.nn.AvgPool2d(32),
-                            avgpool=torch.nn.AdaptiveAvgPool2d(1), classifier=torch.nn.Identity())
+
+    model = SimpleNamespace(
+        training=False,
+        features=torch.nn.AvgPool2d(32),
+        avgpool=torch.nn.AdaptiveAvgPool2d(1),
+        classifier=torch.nn.Identity(),
+    )
     image = torch.zeros(1, 3, 224, 224)
     assert attention(model, image, method) is None
     image[0, 0, :32, :32] = 1
     cam = attention(model, image, method)
     assert cam[0, 0] > cam[-1, -1]
+
+
+def test_export_contract(tmp_path):
+    import torch
+    from research.export import export
+
+    # Numerical transport fixture only. No retinal predictions or retained weights.
+    model = torch.nn.Sequential(
+        torch.nn.AdaptiveAvgPool2d(1), torch.nn.Flatten(), torch.nn.Linear(3, 5)
+    )
+    result = export(model, tmp_path / "transport.onnx")
+    assert len(result["reference"]) == 5

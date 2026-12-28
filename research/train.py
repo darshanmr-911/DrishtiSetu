@@ -1,4 +1,5 @@
 """CPU reference experiment. Run with python -m research.train."""
+
 import argparse
 import hashlib
 import json
@@ -21,10 +22,13 @@ from .metrics import evaluate, fit_temperature
 class Fundus:
     def __init__(self, rows, training=False):
         self.rows = rows
-        augmentation = [T.RandomRotation(10), T.ColorJitter(.1, .1)] if training else []
-        self.transform = T.Compose(augmentation + [
-            T.ToTensor(), T.Normalize([.485, .456, .406], [.229, .224, .225])
-        ])
+        augmentation = (
+            [T.RandomRotation(10), T.ColorJitter(0.1, 0.1)] if training else []
+        )
+        self.transform = T.Compose(
+            augmentation
+            + [T.ToTensor(), T.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225])]
+        )
 
     def __len__(self):
         return len(self.rows)
@@ -42,7 +46,11 @@ def predict(model, rows):
         start = time.perf_counter()
         outputs.append(model(x))
         elapsed.append((time.perf_counter() - start) * 1000)
-    return torch.cat(outputs), torch.tensor([r.grade for r in rows]), float(np.median(elapsed))
+    return (
+        torch.cat(outputs),
+        torch.tensor([r.grade for r in rows]),
+        float(np.median(elapsed)),
+    )
 
 
 def train(manifest, out, external=None, seed=38, epochs=20):
@@ -56,9 +64,14 @@ def train(manifest, out, external=None, seed=38, epochs=20):
         parts["external"] = read_manifest(external, rows)
     out.mkdir(mode=0o700, parents=True, exist_ok=False)
     weights = EfficientNet_B0_Weights.IMAGENET1K_V1
-    config = dict(seed=seed, epochs=epochs, torch=str(torch.__version__), weights=str(weights),
-                  manifest_sha256=hashlib.sha256(manifest.read_bytes()).hexdigest(),
-                  splits={k: [r.digest for r in v] for k, v in parts.items()})
+    config = dict(
+        seed=seed,
+        epochs=epochs,
+        torch=str(torch.__version__),
+        weights=str(weights),
+        manifest_sha256=hashlib.sha256(manifest.read_bytes()).hexdigest(),
+        splits={k: [r.digest for r in v] for k, v in parts.items()},
+    )
     (out / "run.json").write_text(json.dumps(config))
     model = efficientnet_b0(weights=weights)
     model.classifier[1] = nn.Linear(model.classifier[1].in_features, 5)
@@ -78,7 +91,10 @@ def train(manifest, out, external=None, seed=38, epochs=20):
         logits, labels, _ = predict(model, parts["validation"])
         score = nn.functional.cross_entropy(logits, labels).item()
         with (out / "history.jsonl").open("a") as log:
-            print(json.dumps(dict(epoch=epoch, validation_loss=score), allow_nan=False), file=log)
+            print(
+                json.dumps(dict(epoch=epoch, validation_loss=score), allow_nan=False),
+                file=log,
+            )
         if score < best:
             torch.save(model.state_dict(), checkpoint)
             best, stale = score, 0
@@ -89,13 +105,18 @@ def train(manifest, out, external=None, seed=38, epochs=20):
     model.load_state_dict(torch.load(checkpoint, weights_only=True))
     logits, labels, _ = predict(model, parts["validation"])
     temperature = fit_temperature(logits.numpy(), labels.numpy())
-    results = dict(temperature=temperature, bytes=checkpoint.stat().st_size,
-                   checkpoint_sha256=hashlib.sha256(checkpoint.read_bytes()).hexdigest())
+    results = dict(
+        temperature=temperature,
+        bytes=checkpoint.stat().st_size,
+        checkpoint_sha256=hashlib.sha256(checkpoint.read_bytes()).hexdigest(),
+    )
     for name in ("test", "external"):
         if name in parts:
             logits, labels, latency = predict(model, parts[name])
             probs = softmax(logits.numpy() / temperature, axis=1)
-            results[name] = evaluate(labels.numpy(), probs, [r.group for r in parts[name]], seed)
+            results[name] = evaluate(
+                labels.numpy(), probs, [r.group for r in parts[name]], seed
+            )
             results[name]["median_cpu_forward_ms"] = latency
     (out / "metrics.json").write_text(json.dumps(results, indent=2, allow_nan=False))
 

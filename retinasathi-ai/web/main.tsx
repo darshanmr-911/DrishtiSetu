@@ -1,3 +1,4 @@
+import { Probe } from "./probe";
 import { createRoot } from "react-dom/client";
 import { useState, useEffect, useRef } from "react";
 import {
@@ -363,6 +364,7 @@ function Workspace({
               <Button onClick={logout}>Sign out</Button>
             </section>
           )}
+          {s.role === "admin" && page === "settings" && <Probe />}
           {!clinical && page === "dashboard" && <Operations s={s} run={run} />}
           {clinical && page === "dashboard" && (
             <div className="tiles">

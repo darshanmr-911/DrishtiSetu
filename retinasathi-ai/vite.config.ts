@@ -19,6 +19,16 @@ export default defineConfig({
       workbox: {
         globPatterns: ["**/*.{js,css,html,svg,woff2}"],
         navigateFallbackDenylist: [/^\/api\//, /^\/health/],
+        runtimeCaching: [
+          {
+            urlPattern: /\/assets\/ort-[^/]+\.wasm$/,
+            handler: "CacheFirst",
+            options: {
+              cacheName: "drishti-runtime",
+              expiration: { maxEntries: 1 },
+            },
+          },
+        ],
         maximumFileSizeToCacheInBytes: 4000000,
       },
     }),
