@@ -1,12 +1,12 @@
 'use client';
 /**
- * Report Detail Page — NetraMitra
+ * Report Detail Page — DrishtiSetu
  * Route: /reports/[id]
  */
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { ArrowLeft, Printer, AlertCircle, FileText, Activity } from 'lucide-react';
+import { ArrowLeft, Printer, AlertCircle, FileText } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Card } from '@/components/ui/Card';
@@ -19,7 +19,6 @@ import { AuditTrail } from '@/components/review/AuditTrail';
 import { screeningService } from '@/services/screeningService';
 import type { ReviewCase } from '@/types/review';
 import { CLINICAL_DECISION_LABELS, CLINICIAN_GRADE_OPTIONS } from '@/types/review';
-import { DR_CLASS_MAP } from '@/types/screening';
 
 export default function ReportDetailPage() {
   const params = useParams<{ id: string }>();
@@ -141,7 +140,7 @@ export default function ReportDetailPage() {
 
       {/* ── PRINT-SPECIFIC BRANDING ───────────────────────────────────────── */}
       <div className="hidden print:block mb-8 border-b-2 border-[#12304A] pb-4">
-        <h1 className="text-2xl font-bold text-[#12304A]">NetraMitra</h1>
+        <h1 className="text-2xl font-bold text-[#12304A]">DrishtiSetu</h1>
         <p className="text-sm text-[#52606D]">Explainable AI Retinal Screening Report</p>
         <p className="text-[10px] text-[#B45309] font-bold mt-2 uppercase tracking-widest border border-[#B45309] inline-block px-2 py-0.5">
           DEMONSTRATION REPORT
