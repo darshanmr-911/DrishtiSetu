@@ -1,5 +1,0 @@
-# NetraSetu Android research client
-
-Use Flutter with the Dart version in pubspec.yaml. Configure the HTTPS origin with flutter run --dart-define=API_URL=https://your-authorized-host.example. Provision a clinical account using the backend operator CLI. Use synthetic aliases only. Select existing fundus camera exports in left and right order. A status indicating unavailable inference carries no grade. Never assume selected gallery originals are encrypted by this app.
-
-After online sign-in, saving writes to an account-scoped SQLCipher queue. The key uses platform secure storage. Pending rows retry while the signed-in screen runs, on sign-in and on manual sync. Reauthenticate after token expiry. Successful transfers remove queued image chunks and retain a local text summary. No background service, offline unlock, on-device classifier or offline attention maps are available. Permanent conflicts require operator review. Android storage, process restart and airplane mode still need device tests.
