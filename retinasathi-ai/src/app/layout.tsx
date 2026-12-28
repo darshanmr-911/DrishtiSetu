@@ -45,7 +45,7 @@ const notoKannada = Noto_Sans_Kannada({
 });
 
 export const metadata: Metadata = {
-  title: 'NetraMitra — Explainable AI Retinal Screening',
+  title: 'DrishtiSetu — Explainable AI Retinal Screening',
   description:
     'Explainable AI-assisted diabetic retinopathy screening for rural primary healthcare centres in India.',
   keywords: [
@@ -54,7 +54,7 @@ export const metadata: Metadata = {
     'retinal screening',
     'explainable AI',
     'fundus imaging',
-    'NetraMitra',
+    'DrishtiSetu',
   ],
 };
 
