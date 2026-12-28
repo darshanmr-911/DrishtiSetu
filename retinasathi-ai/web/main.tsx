@@ -1,6 +1,12 @@
 import { Probe } from "./probe";
 import { createRoot } from "react-dom/client";
-import { useState, useEffect, useRef } from "react";
+import {
+  useState,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useCallback,
+} from "react";
 import {
   LayoutDashboard,
   Users,
@@ -31,7 +37,7 @@ import {
 } from "./api";
 import { Capture, RecordView, type Run } from "./clinical";
 import { Locator, Operations } from "./dashboard";
-import { pending, enqueue, flush } from "./outbox";
+import { pending, enqueue, flush, recent, type Summary } from "./outbox";
 import "./style.css";
 
 const navigation = [
@@ -124,6 +130,7 @@ function Workspace({
   const [patients, setPatients] = useState<Patient[]>([]),
     [queue, setQueue] = useState<Visit[]>([]),
     [facilities, setFacilities] = useState<Facility[]>([]);
+  const [summaries, setSummaries] = useState<Summary[]>([]);
   const [history, setHistory] = useState<History>();
   const [busy, load] = useState(false),
     [error, fail] = useState(""),
@@ -149,7 +156,7 @@ function Workspace({
     (v) => v.id === (examId || history?.exams[0]?.id) && v.patient === id,
   );
   const running = useRef(false);
-  const run: Run = async (fn) => {
+  const run: Run = useCallback(async (fn) => {
     load(true);
     fail("");
     try {
@@ -163,7 +170,7 @@ function Workspace({
     } finally {
       load(false);
     }
-  };
+  }, []);
   async function refresh() {
     const [p, v, h] = await Promise.all([
       request<Patient[]>(s, "patients"),
@@ -184,48 +191,61 @@ function Workspace({
         await flush(s);
       } finally {
         counter((await pending(s)).length);
+        setSummaries(await recent(s));
         await refresh();
       }
     } finally {
       running.current = false;
     }
   }
+  const synchronize = useEffectEvent(() => run(sync));
   useEffect(() => {
     if (!clinical) return;
     const resume = () => {
       connect(navigator.onLine);
-      if (navigator.onLine) void run(sync);
+      if (navigator.onLine) void synchronize();
     };
     const timer = setInterval(() => {
       if (navigator.onLine && !running.current)
         pending(s).then((arr) => {
-          if (arr.length) void run(sync);
+          if (arr.length) void synchronize();
         });
     }, 60000);
     addEventListener("online", resume);
     addEventListener("offline", resume);
-    void run(sync);
+    const initial = setTimeout(synchronize, 0);
     return () => {
+      clearTimeout(initial);
       clearInterval(timer);
       removeEventListener("online", resume);
       removeEventListener("offline", resume);
     };
-  }, [s]);
-  useEffect(() => {
+  }, [s, clinical]);
+  const [lastRoute, remember] = useState(route);
+  if (lastRoute !== route) {
+    remember(route);
     if (innerWidth <= 850) menu(false);
     search("");
     fail("");
     setHistory(undefined);
+  }
+  useEffect(() => {
     let live = true;
-    if (page === "record" && id)
-      void run(async () => {
-        const h = await request<History>(s, "patients/" + id);
-        if (live) setHistory(h);
-      });
-    return () => {
-      live = false;
-    };
-  }, [route]);
+    if (page === "record" && id) {
+      const timer = setTimeout(
+        () =>
+          void run(async () => {
+            const h = await request<History>(s, "patients/" + id);
+            if (live) setHistory(h);
+          }),
+        0,
+      );
+      return () => {
+        clearTimeout(timer);
+        live = false;
+      };
+    }
+  }, [route, id, page, s, run]);
   function save(p: Patient, files?: File[]) {
     void run(async () => {
       const job = await enqueue(s, p, files);
@@ -402,6 +422,23 @@ function Workspace({
                 </a>
               ))}
             </div>
+          )}
+          {clinical && page === "dashboard" && summaries.length > 0 && (
+            <section className="card stack">
+              <h2>Recent synced summaries</h2>
+              <small>
+                Saved on this browser. Open the online record for current
+                clinician decisions.
+              </small>
+              {summaries.map((item, i) => (
+                <details key={item.date + i}>
+                  <summary>
+                    {item.alias} · {new Date(item.date).toLocaleString()}
+                  </summary>
+                  <p>{item.result}</p>
+                </details>
+              ))}
+            </section>
           )}
           {page === "register" && (
             <form
