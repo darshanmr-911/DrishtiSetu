@@ -5,7 +5,7 @@ ENV DEBIAN_FRONTEND=noninteractive
 ENV MATLAB_MODE=compiled
 
 # Optional GitHub Release asset URL containing the compiled MATLAB Python package (.tar.gz or .zip)
-# Example: docker build --build-arg ARTIFACTS_URL=https://github.com/git791/RetinaSathi/releases/download/v0.1.0/deployment_artifacts.tar.gz -t netramitra-backend .
+# Supply a verified artifact URL at build time for the DrishtiSetu MATLAB adapter.
 ARG ARTIFACTS_URL=""
 
 # Install Python, runtime libs, and curl/unzip for fetching release artifacts
