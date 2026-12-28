@@ -1,4 +1,4 @@
-# NetraSetu • SIH26038
+# DrishtiSetu • SIH26038
 
 Baseline eb7223d on main, local development branch feat/netrasetu-complete-platform.
 Requirements source is the pasted brief. Neither SIH2026-IDEA-Presentation-Format.pdf nor DOC-20260826-WA0009.pdf was found locally or in connected Drive. Reconcile slide constraints and problem wording before sign-off. NetraMitra is the existing UI name and RetinaSathi the repository name.
@@ -77,3 +77,9 @@ a849f68 Vite website. Technical preflight and manual review • browser quality.
 c4ac54a ONNX transport. Session and cache hardening • registry authentication, private response middleware, website session timeout, expiry and redaction tests. 21 backend passed, one compiled skipped, 6 PostgreSQL registry checks passed. Vite build passed. Tokens expire after 15 minutes and require fresh login. Refresh rotation and independent security review outstanding.
 
 02c892e security. Website deployment configuration • added Compose, separate backend/Dockerfile.web, web Dockerfile, Nginx and GitHub Actions workflow. Local Chromium rerun passed all four cases. Container startup and hosted CI untested. Docker daemon unreachable and Compose plugin target missing. No external deployment or push.
+
+898a937 operations. Documentation • README and component pointers updated, legacy guide archived, docs/OPERATIONS.md and docs/VERIFICATION.md added. New temporary local launcher verified via all four role logins. Next reconcile missing PDFs, obtain permitted labeled cohorts and artifacts, verify referral protocol and directory, and complete outstanding offline, localization and deployment acceptance.
+
+### Current acceptance
+
+0 of 16 original whole-phase gates signed off (0% by the strict rule above). This measure excludes partial engineering work. Browser smoke scenarios pass 4 of 4 and PostgreSQL registry scenarios pass 6 of 6. Neither suite implies full phase acceptance. See docs/VERIFICATION.md for scope. Commit IDs and exact created/modified paths can be reproduced with git log --reverse --name-status --format='%h %s' eb7223d..HEAD. No push or deployment.
