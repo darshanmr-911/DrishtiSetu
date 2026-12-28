@@ -212,3 +212,26 @@ def test_manual_review_when_disabled(registry, monkeypatch):
     assert all(
         e["status"] == "MANUAL_REVIEW" and e["aiResult"] is None for e in result["eyes"]
     )
+
+
+def test_token_expiry_and_redaction(registry):
+    import jwt
+
+    client, session = registry
+    headers = session("worker")
+    response = client.get("/api/v1/patients", headers=headers)
+    assert response.headers["cache-control"] == "no-store"
+    token = headers["Authorization"].split()[1]
+    claims = jwt.decode(
+        token, settings.jwt_secret, algorithms=["HS256"], audience="drishtisetu"
+    )
+    claims["exp"] = 1
+    expired = jwt.encode(claims, settings.jwt_secret, algorithm="HS256")
+    assert (
+        client.get(
+            "/api/v1/patients", headers={"Authorization": "Bearer " + expired}
+        ).status_code
+        == 401
+    )
+    invalid = client.post("/api/v1/login", json={"password": "private-test-input"})
+    assert invalid.status_code == 422 and "private-test-input" not in invalid.text

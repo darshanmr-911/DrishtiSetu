@@ -64,6 +64,17 @@ function App() {
     addEventListener("hashchange", change);
     return () => removeEventListener("hashchange", change);
   }, []);
+  useEffect(() => {
+    if (!s) return;
+    const timer = setTimeout(
+      () => {
+        location.hash = "login";
+        login(null);
+      },
+      15 * 60 * 1000,
+    );
+    return () => clearTimeout(timer);
+  }, [s]);
   if (!s)
     return (
       <Landing

@@ -1,7 +1,8 @@
+import json
 from datetime import timedelta
+from secrets import token_urlsafe
 from typing import Literal
 from uuid import UUID
-import json
 
 import jwt
 from argon2 import PasswordHasher
@@ -13,13 +14,16 @@ from pydantic import BaseModel, Field, SecretStr
 from sqlalchemy import select
 
 from app.config import settings
-from app.registry import accounts, patients, events, exams, connection, now
+from app.registry import accounts, connection, events, exams, now, patients
 from app.routes.screening import read_image
 from app.services.bilateral import bilateral
 
 router = APIRouter(prefix="/api/v1", tags=["registry"])
 bearer = HTTPBearer()
 hasher = PasswordHasher()
+
+
+DUMMY_HASH = hasher.hash(token_urlsafe())
 
 
 def cipher():
@@ -65,19 +69,17 @@ def login(credentials: Credentials, db=Depends(connection)):
         select(accounts).where(accounts.c.username == credentials.username)
     ).first()
     try:
-        if (
-            not user
-            or not user.active
-            or not hasher.verify(
-                user.password_hash, credentials.password.get_secret_value()
-            )
-        ):
+        valid = hasher.verify(
+            user.password_hash if user else DUMMY_HASH,
+            credentials.password.get_secret_value(),
+        )
+        if not user or not user.active or not valid:
             raise HTTPException(401, "Invalid credentials")
     except VerificationError:
         raise HTTPException(401, "Invalid credentials") from None
     audit(db, user, "LOGIN", user.id)
     token = jwt.encode(
-        {"sub": user.id, "exp": now() + timedelta(minutes=15), "aud": "netrasetu"},
+        {"sub": user.id, "exp": now() + timedelta(minutes=15), "aud": "drishtisetu"},
         settings.jwt_secret,
         algorithm="HS256",
     )
@@ -97,7 +99,7 @@ def current(auth=Depends(bearer), db=Depends(connection)):
             auth.credentials,
             settings.jwt_secret,
             algorithms=["HS256"],
-            audience="netrasetu",
+            audience="drishtisetu",
             options={"require": ["exp", "sub"]},
         )
     except jwt.InvalidTokenError:

@@ -1,7 +1,11 @@
 from fastapi import FastAPI
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from app.routes import screening, registry, referrals, workspace
+from fastapi.responses import JSONResponse
+from sqlalchemy.exc import IntegrityError
+
 from app.config import settings
+from app.routes import referrals, registry, screening, workspace
 
 app = FastAPI(title="DrishtiSetu API", version="0.1.0")
 
@@ -12,6 +16,16 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.middleware("http")
+async def private_responses(request, call_next):
+    response = await call_next(request)
+    if request.url.path.startswith("/api/"):
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["X-Content-Type-Options"] = "nosniff"
+    return response
+
 
 app.include_router(screening.router)
 app.include_router(registry.router)
@@ -26,11 +40,6 @@ def health_check():
         "service": "drishtisetu-backend",
         "matlab": "not_connected" if settings.matlab_mode != "compiled" else "compiled",
     }
-
-
-from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
-from sqlalchemy.exc import IntegrityError
 
 
 @app.exception_handler(RequestValidationError)
