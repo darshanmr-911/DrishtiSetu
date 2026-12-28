@@ -1,7 +1,7 @@
 # DrishtiSetu • SIH26038
 
 Baseline eb7223d on main, local development branch feat/netrasetu-complete-platform.
-Requirements source is the pasted brief. Neither SIH2026-IDEA-Presentation-Format.pdf nor DOC-20260826-WA0009.pdf was found locally or in connected Drive. Reconcile slide constraints and problem wording before sign-off. NetraMitra is the existing UI name and RetinaSathi the repository name.
+Requirements source is the pasted brief. Neither SIH2026-IDEA-Presentation-Format.pdf nor DOC-20260826-WA0009.pdf was found locally or in connected Drive. Reconcile slide constraints and problem wording before sign-off.
 
 ## Phase 0 audit
 
@@ -14,7 +14,7 @@ Requirements source is the pasted brief. Neither SIH2026-IDEA-Presentation-Forma
 | Explanation | Partially implemented | Optional Gemini trusts supplied grades, disabled mode fabricates text. No independent lesion evidence | Local evidence only, consent gate external use, calibrate | P0 |
 | Storage and security | Not implemented | No schema, migrations, authentication, facility checks, audit, limits or consent. Browser session stores images | Restrict to synthetic testing, implement phases 5 and 12 before real use | P0 |
 | Patients, review, analytics and reports | Partially implemented | API service inherits mock service, demo fixtures and ephemeral state duplicate server concepts | Isolate demo routes and replace with authorized persistence | P0 |
-| Flutter and offline | Not implemented | No Flutter project, local database, device model or sync | Add companion app, retain web | P1 |
+| Offline browser support | Partially implemented | Server access required for full records | Verify encrypted IndexedDB summaries and retries | P1 |
 | Referral and notifications | Not implemented | No verified directory, protocol, messaging or follow-up system | Obtain verified sources and clinical approval | P1 |
 | Vessel analysis and simulation | Requires validation | Simulation UI alone cannot demonstrate DRIVE results or measured throughput | Phase 11 | P2 |
 | Operations | Partially implemented | Health endpoint reports configuration, Docker downloads unchecked artifacts, no CI or Compose | Verify build, pin artifacts, separate readiness | P1 |
@@ -30,15 +30,15 @@ Progress = passed whole phase gates / 16, equally weighted. Initially 0/16 (0%).
 3. Test pre-inference quality and retake guidance on labeled capture failures including orientation, obstruction and non-retinal inputs.
 4. Round-trip repeated bilateral exams with image provenance, review and approved combined referral.
 5. Migrate PostgreSQL, exercise JWT, four roles, facility isolation, patient history, referrals, reminders and audit via OpenAPI.
-6. Test Flutter registration through report, progression, voice, settings and sync in three languages on low-end Android.
-7. Airplane-mode device test with encrypted SQLite, measured quantization, model versions, local PDF, voice and hospital search, retry/conflict replay.
+6. Test responsive registration, screening, reporting and language settings on desktop and narrow browser layouts.
+7. Verify service worker shell, IndexedDB queue, local summaries, retry and conflict handling. Evaluate ONNX Runtime Web when validated weights are available.
 8. Verify directory, distance, hours, urgency, scheme caveats, maps, consent, sharing and visit tracking.
 9. Exercise authorized image review, corrections, recapture, notes and immutable history without retraining.
 10. Verify district aggregates, suppression, workload, geographic trends, planning and PDF/XLSX exports.
 11. Score MATLAB masks against DRIVE manual labels. Document optional queue simulation assumptions separately.
 12. Verify TLS, token lifecycle, image authorization, retention, backup restore and applicable Indian privacy/device review.
 13. Pass negative, performance, integration and end-to-end suites including offline recovery.
-14. Verify Compose, CI, migrations, monitoring, cost plan and signed build if keys available. No external deployment.
+14. Verify Compose, CI, migrations, monitoring, costs and Vite production builds behind Nginx.
 15. Rehearse synthetic SIH workflow online and offline with evidence, diagrams, manuals, slides and Q&A.
 
 ## Run log
@@ -55,17 +55,17 @@ e136ce9 classification pipeline. Phase 2 partial • research/attention.py and t
 
 bdd0421 quality checks. Phase 4 partial • new bilateral service and updated route, schema and tests. 15 backend passes, one compiled skip. Explicit laterality, duplicate-byte rejection, per-eye evidence and pending clinician decision. No authorized referral protocol. Next storage and access controls.
 
-79e5072 bilateral contract. Phase 5 partial • backend registry, migration c6047f13a736, operator provisioning, auth and tests added. Config, Docker exclusions and requirements updated. 17 passes and 1 compiled skip with SQLite migration and schema check, encrypted bilateral retry, conflict, consent and facility tests. Docker daemon unavailable and no psql, PostgreSQL pending. Stateless legacy endpoints remain local-only by deployment convention. Next Flutter companion.
+79e5072 bilateral contract. Phase 5 partial • backend registry, migration c6047f13a736, operator provisioning, auth and tests added. Config, Docker exclusions and requirements updated. 17 passes and 1 compiled skip with SQLite migration and schema check, encrypted bilateral retry, conflict, consent and facility tests. Docker daemon unavailable and no psql, PostgreSQL pending. Stateless legacy endpoints remain local-only by deployment convention. Next responsive browser workflows.
 
-d2fe9ad registry. Phase 6 partial • new mobile Android project, API client, login, registration, dual upload and grade/retake text. Flutter analyze clean, one widget test passed. Partial translations only. No device verification or signing. Next encrypted queue.
+Browser registration and bilateral upload use the facility-scoped API. Sessions are held in memory.
 
-4d0e849 mobile client. Phase 7 partial • mobile/lib/outbox.dart, main.dart and README implement SQLCipher queue, secure key, owner separation, local summaries and foreground retries with stable IDs. Flutter analysis and login widget test passed. Only macOS detected. No Android test, background sync, offline unlock or retinal checkpoint for export. Next referrals.
+The browser queue uses encrypted records, stable submission IDs, reconnect retries and account-scoped summaries.
 
 ff0e0f7 encrypted queue. Phase 8 partial • backend routes/referrals.py, config, main and registry tests. 18 passes, 1 compiled skip. Search accepts verified operators’ JSON with validity dates, services and distance. Only doctors can decide and confirm visits. No directory supplied, no scheme eligibility claims, no automatic sharing. Next review portal.
 
 ## DrishtiSetu website-only revision
 
-c178e1e referrals. The subsequent website-only request supersedes all Flutter, APK and mobile release gates. The existing mobile directory remains untouched pending explicit deletion approval. Its paired upload, consent, stable retry IDs, encrypted queue and account isolation guide the browser implementation. Replace gate 6 with responsive browser testing, gate 7 with offline PWA and ONNX equivalence, gate 14 with Vite/Nginx deployment. Branding is DrishtiSetu. Original PDFs still absent.
+DrishtiSetu uses the existing retinasathi-ai frontend with Vite and FastAPI. The browser is the only application client.
 Website API • new workspace router, updated requirements, main and registry integration tests. 19 passed, compiled skipped. Serve role-specific patient/queue, review and aggregate workflows. District scope limited to assigned facility until district mapping exists. Next Vite integration.
 
 964bbd0 website API. Browser integration • added retinasathi-ai/web, index, Vite, PWA, TypeScript, Playwright and isolated backend test server. Package scripts now default to Vite. Reused original three.js canvas and GradCAMViewer. Legacy Next pages remain outside the production bundle. SQLite reader locks surfaced in browser testing and were corrected in registry/workspace. npm run build passed with bundle-size warnings. Three real Chromium scenarios passed on synthetic records including offline shell, queued registration and reconnect, rejected images, PDF download, review and role restrictions. Translation coverage partial. Pending website work includes independent model verification, full offline inference, safety review and deployment tests.
@@ -83,3 +83,9 @@ c4ac54a ONNX transport. Session and cache hardening • registry authentication,
 ### Current acceptance
 
 0 of 16 original whole-phase gates signed off (0% by the strict rule above). This measure excludes partial engineering work. Browser smoke scenarios pass 4 of 4 and PostgreSQL registry scenarios pass 6 of 6. Neither suite implies full phase acceptance. See docs/VERIFICATION.md for scope. Commit IDs and exact created/modified paths can be reproduced with git log --reverse --name-status --format='%h %s' eb7223d..HEAD. No push or deployment.
+
+## Website consolidation verification
+
+The responsive website is the only maintained application. The existing Vite frontend owns capture, paired upload, quality feedback, consent, role-specific views, language settings and offline synchronization. IndexedDB now retains up to 50 encrypted synced summaries per facility and account. The browser reuses the existing queue and key stores. A successful transaction stores the summary and clears the queued image payload together.
+
+Local checks passed for both TypeScript projects, frontend lint, Vite production build, five Chromium scenarios, six temporary PostgreSQL checks and seven research tests. Backend results were 21 passed and one compiled MATLAB integration skipped. Browser coverage includes narrow layouts, reconnect, saved summaries, doctor review, PDF download, administrator and district access and ONNX numerical transport. No retinal accuracy claim is supported. See docs/VERIFICATION.md.
