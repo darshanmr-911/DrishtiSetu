@@ -24,6 +24,7 @@ class Explainability(BaseModel):
     image: str
 
 class ScreeningResponse(BaseModel):
+    eye: Literal["LEFT", "RIGHT"] | None = None
     screeningId: str
     status: Literal['COMPLETED', 'UNGRADABLE', 'ERROR']
     quality: QualityDetail

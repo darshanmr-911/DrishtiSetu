@@ -103,3 +103,20 @@ def test_retake_before_inference(gray, hint, monkeypatch):
     assert payload["status"] == "UNGRADABLE"
     assert hint in payload["quality"]["message"]
     assert payload["aiResult"] is None
+
+
+def test_bilateral():
+    from fastapi import HTTPException
+    from PIL import Image
+    from app.services.bilateral import bilateral
+    images = []
+    for value in (0, 255):
+        buf = io.BytesIO()
+        Image.new("L", (512, 512), value).save(buf, "PNG")
+        images.append(buf.getvalue())
+    report = bilateral(*images, "test")
+    assert report["retake"] == ["LEFT", "RIGHT"]
+    assert report["review_status"] == "PENDING"
+    assert all(eye["aiResult"] is None for eye in report["eyes"])
+    with pytest.raises(HTTPException):
+        bilateral(images[0], images[0], "test")

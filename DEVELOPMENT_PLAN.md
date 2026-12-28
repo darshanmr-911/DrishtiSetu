@@ -52,3 +52,5 @@ cd80270 safety fixes. Phase 1 partial • added research/data.py, train.py, metr
 e136ce9 classification pipeline. Phase 2 partial • research/attention.py and tests implement B0 Grad-CAM and Grad-CAM++ in input coordinates. Removed CSS heatmap fallback in GradCAMViewer. Six research checks and web types passed. No lesion masks, second model, calibrated clinical threshold or validation evidence. Next preflight quality.
 
 30df8b2 attention maps. Phase 3 partial • added services/quality.py and updated screening route and tests. 14 backend passes, one compiled skip. Conservative size, exposure, obscuration and detail rejection only. Orientation and retinal identity require validation. Next bilateral data contract and persistence.
+
+bdd0421 quality checks. Phase 4 partial • new bilateral service and updated route, schema and tests. 15 backend passes, one compiled skip. Explicit laterality, duplicate-byte rejection, per-eye evidence and pending clinician decision. No authorized referral protocol. Next storage and access controls.
