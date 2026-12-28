@@ -34,12 +34,18 @@ def directory():
     if not settings.hospital_directory:
         return {}
     try:
-        rows = TypeAdapter(list[Hospital]).validate_json(Path(settings.hospital_directory).read_bytes())
+        rows = TypeAdapter(list[Hospital]).validate_json(
+            Path(settings.hospital_directory).read_bytes()
+        )
     except (ValueError, OSError):
         raise HTTPException(503, "Hospital directory unavailable") from None
     if len({h.id for h in rows}) != len(rows):
         raise HTTPException(503, "Ambiguous hospital directory")
-    return {h.id: h for h in rows if h.ophthalmology and h.verified_on <= date.today() <= h.valid_until}
+    return {
+        h.id: h
+        for h in rows
+        if h.ophthalmology and h.verified_on <= date.today() <= h.valid_until
+    }
 
 
 @router.post("/hospitals/search")
@@ -51,10 +57,19 @@ def search(location: tuple[float, float], urgent: bool = False, user=Depends(cli
     for h in directory().values():
         if urgent and not h.urgent_eye_care:
             continue
-        a = sin(radians(lat-h.latitude)/2)**2 + cos(radians(lat))*cos(radians(h.latitude))*sin(radians(lon-h.longitude)/2)**2
-        matches.append(dict(hospital=h, distance_km=round(12742*asin(sqrt(min(1, a))), 2)))
-    return {"matches": sorted(matches, key=lambda m: m["distance_km"]),
-            "notice": "Straight-line distance. Confirm opening times and scheme eligibility directly."}
+        a = (
+            sin(radians(lat - h.latitude) / 2) ** 2
+            + cos(radians(lat))
+            * cos(radians(h.latitude))
+            * sin(radians(lon - h.longitude) / 2) ** 2
+        )
+        matches.append(
+            dict(hospital=h, distance_km=round(12742 * asin(sqrt(min(1, a))), 2))
+        )
+    return {
+        "matches": sorted(matches, key=lambda m: m["distance_km"]),
+        "notice": "Straight-line distance. Confirm opening times and scheme eligibility directly.",
+    }
 
 
 class Decision(BaseModel):
@@ -68,7 +83,9 @@ class Decision(BaseModel):
 
 
 @router.post("/exams/{exam_id}/decision")
-def decide(exam_id: UUID, decision: Decision, db=Depends(connection), user=Depends(clinical)):
+def decide(
+    exam_id: UUID, decision: Decision, db=Depends(connection), user=Depends(clinical)
+):
     if user.role != "ophthalmologist":
         raise HTTPException(403, "Ophthalmologist required")
     row = scoped(db, exams, exam_id, user, lock=True)
@@ -78,9 +95,18 @@ def decide(exam_id: UUID, decision: Decision, db=Depends(connection), user=Depen
     if decision.action == "REFER":
         hospital = directory().get(decision.hospital_id)
         if not hospital or (decision.urgent and not hospital.urgent_eye_care):
-            raise HTTPException(422, "Select a verified hospital with suitable services")
-    changed = db.execute(update(exams).where(exams.c.id == row.id, exams.c.state == expected,
-                         exams.c.facility == user.facility).values(state=decision.action))
+            raise HTTPException(
+                422, "Select a verified hospital with suitable services"
+            )
+    changed = db.execute(
+        update(exams)
+        .where(
+            exams.c.id == row.id,
+            exams.c.state == expected,
+            exams.c.facility == user.facility,
+        )
+        .values(state=decision.action)
+    )
     if changed.rowcount != 1:
         raise HTTPException(409, "Review state changed")
     audit(db, user, decision.action, row.id, decision.model_dump(mode="json"))

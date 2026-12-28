@@ -31,8 +31,14 @@ def registry(tmp_path, monkeypatch):
 
     def session(name, role="worker", facility="A"):
         with engine().begin() as db:
-            db.execute(accounts.insert().values(username=name, role=role, facility=facility, password_hash=hashed))
-        res = client.post("/api/v1/login", json={"username": name, "password": password})
+            db.execute(
+                accounts.insert().values(
+                    username=name, role=role, facility=facility, password_hash=hashed
+                )
+            )
+        res = client.post(
+            "/api/v1/login", json={"username": name, "password": password}
+        )
         return {"Authorization": "Bearer " + res.json()["access_token"]}
 
     yield client, session
@@ -55,8 +61,17 @@ def test_isolation(registry):
     assert client.get(url, headers=session("other", facility="B")).status_code == 404
     assert client.get(url, headers=session("district", "district")).status_code == 403
     assert client.get(url, headers=worker).json()["patient"] == data
-    for fields, code in [({}, 200), ({"alias": "changed"}, 409), ({"consent": False}, 422)]:
-        assert client.post("/api/v1/patients", json={**data, **fields}, headers=worker).status_code == code
+    for fields, code in [
+        ({}, 200),
+        ({"alias": "changed"}, 409),
+        ({"consent": False}, 422),
+    ]:
+        assert (
+            client.post(
+                "/api/v1/patients", json={**data, **fields}, headers=worker
+            ).status_code
+            == code
+        )
     with engine().connect() as db:
         assert b"synthetic-only" not in db.scalar(select(patients.c.details))
         assert list(db.scalars(select(events.c.action))).count("REGISTER") == 1
@@ -67,15 +82,23 @@ def upload(client, worker, url):
     for name, color in [("left", 0), ("right", 255)]:
         buf = BytesIO()
         Image.new("L", (512, 512), color).save(buf, "PNG")
-        files[name] = (name+".png", buf.getvalue())
+        files[name] = (name + ".png", buf.getvalue())
     key = str(uuid4())
     exam = url + "/exams/" + key
     for _ in range(2):
-        assert client.put(exam, files=files, headers=worker).json()["retake"] == ["LEFT", "RIGHT"]
+        assert client.put(exam, files=files, headers=worker).json()["retake"] == [
+            "LEFT",
+            "RIGHT",
+        ]
     assert len(client.get(url, headers=worker).json()["exams"]) == 1
     image = client.get(f"/api/v1/exams/{key}/images/LEFT", headers=worker)
     assert image.content == files["left"][1]
-    assert client.put(exam, files={**files, "right": files["left"]}, headers=worker).status_code == 409
+    assert (
+        client.put(
+            exam, files={**files, "right": files["left"]}, headers=worker
+        ).status_code
+        == 409
+    )
     return key
 
 
@@ -88,6 +111,7 @@ def test_exam(registry):
 
 def test_referral(registry, tmp_path, monkeypatch):
     import json
+
     client, session = registry
     worker, doctor = session("worker"), session("doctor", "ophthalmologist")
     url, _ = register(client, worker)
@@ -98,13 +122,64 @@ def test_referral(registry, tmp_path, monkeypatch):
     assert client.post(endpoint, headers=worker, json=data).status_code == 403
     assert client.post(endpoint, headers=doctor, json=data).status_code == 422
     path = tmp_path / "directory.json"
-    path.write_text(json.dumps([dict(id="test", name="fixture", phone="000000", hours="fixture",
-        latitude=0, longitude=0, ophthalmology=True, urgent_eye_care=False, schemes=[],
-        source="https://example.org", verified_on="2020-01-01", valid_until="2099-01-01")]))
+    path.write_text(
+        json.dumps(
+            [
+                dict(
+                    id="test",
+                    name="fixture",
+                    phone="000000",
+                    hours="fixture",
+                    latitude=0,
+                    longitude=0,
+                    ophthalmology=True,
+                    urgent_eye_care=False,
+                    schemes=[],
+                    source="https://example.org",
+                    verified_on="2020-01-01",
+                    valid_until="2099-01-01",
+                )
+            ]
+        )
+    )
     monkeypatch.setattr(settings, "hospital_directory", str(path))
     search = "/api/v1/hospitals/search"
-    assert client.post(search+"?urgent=true", headers=worker, json=[0,0]).json()["matches"] == []
-    assert client.post(search, headers=worker, json=[0,0]).json()["matches"][0]["distance_km"] == 0
+    assert (
+        client.post(search + "?urgent=true", headers=worker, json=[0, 0]).json()[
+            "matches"
+        ]
+        == []
+    )
+    assert (
+        client.post(search, headers=worker, json=[0, 0]).json()["matches"][0][
+            "distance_km"
+        ]
+        == 0
+    )
     assert client.post(endpoint, headers=doctor, json=data).is_success
     assert client.post(endpoint, headers=doctor, json=data).status_code == 409
-    assert client.post(endpoint, headers=doctor, json={"action":"VISITED","notes":"fixture"}).is_success
+    assert client.post(
+        endpoint, headers=doctor, json={"action": "VISITED", "notes": "fixture"}
+    ).is_success
+
+
+def test_web_workspace(registry):
+    client, session = registry
+    worker, district, admin = (
+        session("worker"),
+        session("district", "district"),
+        session("admin", "admin"),
+    )
+    url, data = register(client, worker)
+    key = upload(client, worker, url)
+    assert client.get("/api/v1/patients", headers=worker).json() == [data]
+    assert client.get("/api/v1/queue", headers=worker).json()[0]["id"] == key
+    assert client.get("/api/v1/queue", headers=admin).status_code == 403
+    assert client.get("/api/v1/admin", headers=admin).json()["events"] > 0
+    assert client.get("/api/v1/analytics", headers=district).json() == {}
+    assert client.get(
+        "/api/v1/analytics?export=xlsx", headers=district
+    ).content.startswith(b"PK")
+    assert client.get(
+        f"/api/v1/exams/{key}/report.pdf", headers=worker
+    ).content.startswith(b"%PDF")

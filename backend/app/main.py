@@ -1,9 +1,9 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from app.routes import screening, registry, referrals
+from app.routes import screening, registry, referrals, workspace
 from app.config import settings
 
-app = FastAPI(title="NetraMitra API", version="0.1.0")
+app = FastAPI(title="DrishtiSetu API", version="0.1.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -16,13 +16,15 @@ app.add_middleware(
 app.include_router(screening.router)
 app.include_router(registry.router)
 app.include_router(referrals.router)
+app.include_router(workspace.router)
+
 
 @app.get("/health")
 def health_check():
     return {
         "status": "ok",
-        "service": "netramitra-backend",
-        "matlab": "not_connected" if settings.matlab_mode != "compiled" else "compiled"
+        "service": "drishtisetu-backend",
+        "matlab": "not_connected" if settings.matlab_mode != "compiled" else "compiled",
     }
 
 
@@ -34,7 +36,9 @@ from sqlalchemy.exc import IntegrityError
 @app.exception_handler(RequestValidationError)
 async def validation_error(request, exc):
     # Pydantic error objects may contain passwords or clinical form inputs.
-    return JSONResponse({"detail": "Invalid or missing request fields"}, status_code=422)
+    return JSONResponse(
+        {"detail": "Invalid or missing request fields"}, status_code=422
+    )
 
 
 @app.exception_handler(IntegrityError)

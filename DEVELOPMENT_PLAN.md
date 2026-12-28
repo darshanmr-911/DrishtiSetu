@@ -62,3 +62,8 @@ d2fe9ad registry. Phase 6 partial • new mobile Android project, API client, lo
 4d0e849 mobile client. Phase 7 partial • mobile/lib/outbox.dart, main.dart and README implement SQLCipher queue, secure key, owner separation, local summaries and foreground retries with stable IDs. Flutter analysis and login widget test passed. Only macOS detected. No Android test, background sync, offline unlock or retinal checkpoint for export. Next referrals.
 
 ff0e0f7 encrypted queue. Phase 8 partial • backend routes/referrals.py, config, main and registry tests. 18 passes, 1 compiled skip. Search accepts verified operators’ JSON with validity dates, services and distance. Only doctors can decide and confirm visits. No directory supplied, no scheme eligibility claims, no automatic sharing. Next review portal.
+
+## DrishtiSetu website-only revision
+
+c178e1e referrals. The subsequent website-only request supersedes all Flutter, APK and mobile release gates. The existing mobile directory remains untouched pending explicit deletion approval. Its paired upload, consent, stable retry IDs, encrypted queue and account isolation guide the browser implementation. Replace gate 6 with responsive browser testing, gate 7 with offline PWA and ONNX equivalence, gate 14 with Vite/Nginx deployment. Branding is DrishtiSetu. Original PDFs still absent.
+Website API • new workspace router, updated requirements, main and registry integration tests. 19 passed, compiled skipped. Serve role-specific patient/queue, review and aggregate workflows. District scope limited to assigned facility until district mapping exists. Next Vite integration.
