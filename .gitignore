@@ -28,4 +28,5 @@ backend/deployment_artifacts/build/
 *.db
 *.jks
 *.keystore
-key.properties
+.ruff_cache/
+retinasathi-ai/.vite/
