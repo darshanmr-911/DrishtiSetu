@@ -1,8 +1,10 @@
 import { openDB } from "idb";
-import { request, type Session, type Patient } from "./api";
+import { request, type Session, type Exam, type Patient } from "./api";
 type Job = { id: string; patient: Patient; images?: string[] };
-const db = openDB("drishtisetu", 1, {
-  upgrade(d) {
+const db = openDB("drishtisetu", 2, {
+  upgrade(d, previous) {
+    d.createObjectStore("summaries");
+    if (previous >= 1) return;
     d.createObjectStore("queue");
     d.createObjectStore("keys");
   },
@@ -50,6 +52,60 @@ export async function pending(s: Session) {
     String(k).startsWith(owner(s)),
   );
 }
+export type Summary = { alias: string; date: string; result: string };
+function range(s: Session) {
+  return IDBKeyRange.bound(owner(s), owner(s) + "\uffff");
+}
+export async function recent(s: Session): Promise<Summary[]> {
+  const rows = await (await db).getAll("summaries", range(s));
+  if (!rows.length) return [];
+  const secret = await key(s);
+  return Promise.all(
+    rows.reverse().map(async ({ iv, body }) => {
+      const data = await crypto.subtle.decrypt(
+        { name: "AES-GCM", iv },
+        secret,
+        body,
+      );
+      return JSON.parse(new TextDecoder().decode(data));
+    }),
+  );
+}
+async function complete(s: Session, id: IDBValidKey, job: Job, exam?: Exam) {
+  const d = await db;
+  const date = exam?.screened_at ?? new Date().toISOString();
+  const result =
+    exam?.eyes
+      .map(({ eye, aiResult, quality }) => {
+        const value = aiResult
+          ? "Grade " +
+            aiResult.predictedLevel +
+            " · " +
+            (100 * aiResult.confidence).toFixed(1) +
+            "%"
+          : quality.message;
+        return eye + " · " + value;
+      })
+      .join(" / ") ?? "Registered";
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const body = await crypto.subtle.encrypt(
+    { name: "AES-GCM", iv },
+    await key(s),
+    new TextEncoder().encode(
+      JSON.stringify({ alias: job.patient.alias, date, result }),
+    ),
+  );
+  const tx = d.transaction(["queue", "summaries"], "readwrite");
+  const queue = tx.objectStore("queue"),
+    summaries = tx.objectStore("summaries");
+  if (await queue.count(id)) {
+    await summaries.put({ iv, body }, owner(s) + date + job.id);
+    const keys = await summaries.getAllKeys(range(s));
+    for (const old of keys.slice(0, -50)) await summaries.delete(old);
+    await queue.delete(id);
+  }
+  await tx.done;
+}
 export async function flush(s: Session) {
   const d = await db;
   let failure: unknown;
@@ -64,6 +120,7 @@ export async function flush(s: Session) {
       );
       const job: Job = JSON.parse(new TextDecoder().decode(bytes));
       await request(s, "patients", "POST", job.patient);
+      let exam: Exam | undefined;
       if (job.images) {
         const data = new FormData();
         for (const [i, img] of job.images.entries())
@@ -72,14 +129,14 @@ export async function flush(s: Session) {
             await (await fetch(img)).blob(),
             "eye",
           );
-        await request(
+        exam = await request<Exam>(
           s,
           "patients/" + job.patient.id + "/exams/" + job.id,
           "PUT",
           data,
         );
       }
-      await d.delete("queue", id);
+      await complete(s, id, job, exam);
     } catch (e) {
       failure = e;
       if (!navigator.onLine) break;
