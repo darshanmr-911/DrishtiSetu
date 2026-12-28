@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * Topbar — NetraMitra Layout Component
+ * Topbar — DrishtiSetu Layout Component
  *
  * Top navigation bar containing:
  * - Mobile menu toggle
@@ -112,7 +112,7 @@ export const Topbar: React.FC<TopbarProps> = ({
             })}
           </ol>
         ) : (
-          <p className="text-sm font-semibold text-[#102A43] truncate">NetraMitra</p>
+          <p className="text-sm font-semibold text-[#102A43] truncate">DrishtiSetu</p>
         )}
       </nav>
 
