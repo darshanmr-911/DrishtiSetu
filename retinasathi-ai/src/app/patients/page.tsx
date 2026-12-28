@@ -5,7 +5,7 @@
  *
  * List of demonstration patients with search capability.
  */
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Search, User, Eye, X } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
