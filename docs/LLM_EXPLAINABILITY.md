@@ -1,7 +1,7 @@
 ﻿# LLM Explainability Module
 
 ## Overview
-NetraMitra incorporates an optional LLM-based explanation module designed to translate the authoritative DR classification result and model attention (Grad-CAM) into patient-friendly, human-readable language.
+DrishtiSetu incorporates an optional LLM-based explanation module designed to translate the authoritative DR classification result and model attention (Grad-CAM) into patient-friendly, human-readable language.
 
 **CRITICAL MEDICAL SAFETY:**
 The LLM is strictly a downstream explanation assistant. It is NOT the classification engine. The current MVP does not perform explicit lesion segmentation for microaneurysms, exudates, hemorrhages, or neovascularization. Grad-CAM represents model attention and should not be interpreted as lesion segmentation.
@@ -17,7 +17,7 @@ Gemini 2.5 Flash-Lite provides exceptionally fast, low-latency reasoning suitabl
 ## Safety Boundaries
 The LLM operates under strict boundaries defined in the SYSTEM_INSTRUCTION:
 1. It does NOT perform medical diagnosis.
-2. It does NOT modify the underlying ResNet-50 prediction.
+2. It does NOT modify the underlying classifier output.
 3. It does NOT invent specific retinal lesions based on Grad-CAM.
 4. It only explains the supplied result and quality metrics.
 
@@ -25,7 +25,7 @@ The LLM operates under strict boundaries defined in the SYSTEM_INSTRUCTION:
 **POST /api/v1/explain**
 
 *Request:*
-Accepts the existing screening result (predictedLevel, confidence, eferable) and quality status. Patient identifying information (PII) is intentionally omitted from the request schema.
+Accepts a supplied result (predictedLevel, confidence and referable) and quality status. Keep patient identifiers out of the payload.
 
 *Response:*
 `json
