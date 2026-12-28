@@ -31,7 +31,7 @@ const EYE_LAYERS = [
   },
   {
     name: '4. Retina & Fundus (AI Target)',
-    role: 'Light-sensitive tissue where diabetic microvascular damage occurs. NetraMitra enhances and grades fundus photos of this layer.',
+    role: 'Light-sensitive tissue where diabetic microvascular damage occurs. DrishtiSetu enhances and grades fundus photos of this layer.',
   },
   {
     name: '5. Optic Nerve',
@@ -55,7 +55,7 @@ export default function HowItWorksPage() {
             Anatomy &amp; Pipeline Architecture
           </span>
           <h1 className="font-heading text-3xl sm:text-5xl font-bold leading-tight">
-            Inside the eye: what NetraMitra screens
+            Inside the eye: what DrishtiSetu screens
           </h1>
           <p className="text-[#9FB3BD] text-base sm:text-lg">
             Explore the anatomical layers of the eye and see why image quality gating precedes deep learning classification.
