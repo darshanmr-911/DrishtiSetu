@@ -24,7 +24,7 @@ npm run build
 npm run start -- --host 127.0.0.1
 ```
 
-Open [the local website](http://127.0.0.1:4173). Use the username worker, ophthalmologist, district or admin and the temporary password. Each account is scoped to this demo session. The isolated SQLite server removes its temporary records on exit. Sync before stopping. Clear this site's browser storage after the demo to remove locally queued data. For development, npm run dev uses Vite on port 5173. The retained Next.js source and historical mobile directory are outside the website build.
+Open [the local website](http://127.0.0.1:4173). Use the username worker, ophthalmologist, district or admin and the temporary password. Each account is scoped to this demo session. The isolated SQLite server removes its temporary records on exit. Sync before stopping. Clear this site's browser storage after the demo to remove locally queued data. For development, npm run dev uses Vite on port 5173. The active frontend lives in retinasathi-ai/web. It reuses React components from src and works in desktop and mobile browsers.
 
 ## Workflow and limits
 
@@ -32,7 +32,7 @@ Open [the local website](http://127.0.0.1:4173). Use the username worker, ophtha
 - **Ophthalmologist** — Open Doctor review. Review each eye and any supplied attention map. Record notes and optional clinician grades separately. Choose retake, complete or refer. Confirm a subsequent visit from Referrals. No correction triggers training.
 - **District** — Inspect distinct screened counts and monthly groups for the assigned facility. Small cells and small complements are suppressed. Overlapping groups are possible. The dashboard does not estimate population prevalence.
 - **Administrator** — Review facility accounts and audit volume. Settings includes an ONNX numerical transport check. Use the operator CLI for provisioning.
-- **Offline** — Sign in online first. The production build caches the shell. In an open session, registration and paired submissions use an encrypted IndexedDB queue with stable IDs, reconnect and one-minute retries. Basic technical image checks also work offline. Reauthenticate after 15 minutes. Offline login, full history, inference, PDF generation and background sync after tab closure are unavailable. The browser holds a nonextractable key in the same origin. This does not protect against compromised same-origin scripts or an unlocked shared profile.
+- **Offline** — Sign in online first. The production build caches the shell. In an open session, registration and paired submissions use an encrypted IndexedDB queue with stable IDs, reconnect and one-minute retries. Basic technical image checks and the last 50 encrypted synced summaries per account and facility also work offline within the active session. Summaries reflect submission time and may predate clinician updates. Reauthenticate after 15 minutes. Offline login, full history, inference, PDF generation and background sync after tab closure are unavailable. The browser holds a nonextractable key in the same origin. This does not protect against compromised same-origin scripts or an unlocked shared profile.
 - **Language** — English, Kannada and Hindi preferences cover the entry screen and navigation. Clinical forms, reports and many messages remain English.
 
 ## Architecture
@@ -40,7 +40,7 @@ Open [the local website](http://127.0.0.1:4173). Use the username worker, ophtha
 ```mermaid
 flowchart LR
   UI[React / Vite] --> SW[Service worker shell]
-  UI --> Q[Encrypted IndexedDB outbox]
+  UI --> Q[Encrypted IndexedDB outbox and summaries]
   Q --> N[Nginx]
   UI --> N
   N --> API[FastAPI]
@@ -92,4 +92,4 @@ Event targets are polymorphic IDs. Clinical content and notes are encrypted. IDs
 
 ## Further reading
 
-[Dataset and model setup](DATASET_SETUP.md) · [Development ledger](DEVELOPMENT_PLAN.md) · [API and deployment guide](docs/OPERATIONS.md) · [Test evidence, model limits and SIH rehearsal](docs/VERIFICATION.md)
+[DrishtiSetu repository](https://github.com/darshanmr-911/DrishtiSetu) · [Dataset and model setup](DATASET_SETUP.md) · [Development ledger](DEVELOPMENT_PLAN.md) · [API and deployment guide](docs/OPERATIONS.md) · [Test evidence, model limits and SIH rehearsal](docs/VERIFICATION.md)
