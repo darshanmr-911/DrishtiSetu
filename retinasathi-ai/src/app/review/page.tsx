@@ -7,7 +7,7 @@
  * Clinicians can filter, search, and open individual cases.
  */
 
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ClipboardList, Eye } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
