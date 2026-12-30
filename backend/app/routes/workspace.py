@@ -11,6 +11,7 @@ from app.registry import accounts, patients, events, exams, connection
 from app.routes.registry import cipher, clinical, current, audit, scoped, unseal
 from app.routes.referrals import directory
 from app.routes.screening import read_image
+from app.services.bilateral import snapshot
 from app.services.screening_pdf import screening_pdf
 from app.services.quality import retake_reason
 from fastapi import UploadFile
@@ -94,7 +95,7 @@ def pdf(lines):
 @router.get("/exams/{exam_id}/report.pdf")
 def report(exam_id: UUID, db=Depends(connection), user=Depends(clinical)):
     row = scoped(db, exams, exam_id, user)
-    data = unseal(row.report)
+    data = snapshot(unseal(row.report))
     audit(db, user, "PDF", row.id)
     patient = scoped(db, patients, row.patient, user)
     decisions = [

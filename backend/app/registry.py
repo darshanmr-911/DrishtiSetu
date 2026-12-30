@@ -81,5 +81,6 @@ def engine():
 
 
 def connection():
-    with engine().begin() as db:
+    with engine().connect() as db:
         yield db
+        db.commit()

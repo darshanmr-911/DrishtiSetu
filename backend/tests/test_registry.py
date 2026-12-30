@@ -238,3 +238,61 @@ def test_token_expiry_and_redaction(registry):
     )
     invalid = client.post("/api/v1/login", json={"password": "private-test-input"})
     assert invalid.status_code == 422 and "private-test-input" not in invalid.text
+
+
+def test_partial_failure_retry_and_pdf(registry, monkeypatch, camera_field):
+    """Replay a test contract only. No weights or patient records involved."""
+    from app.services import engine as model
+    from app.schemas import ScreeningResponse
+    from app.registry import exams
+    from app.routes.registry import unseal
+    from sqlalchemy import select
+    from test_explanation import valid_payload
+
+    client, session = registry
+    headers = session("worker")
+    url, _ = register(client, headers)
+    key = str(uuid4())
+    path = f"/api/v1/exams/{key}"
+    left, right = camera_field(), camera_field(5)
+    calls = []
+
+    def transport(content, *_):
+        with engine().connect() as db:
+            saved = unseal(db.scalar(select(exams.c.report)))
+            assert saved["inference_status"] == "PROCESSING"
+        calls.append(content)
+        if len(calls) == 2:
+            raise RuntimeError("private diagnostic")
+        return ScreeningResponse.model_validate({**valid_payload, "explainability": None})
+
+    monkeypatch.setattr(model, "version", "contract-only")
+    monkeypatch.setattr(model, "infer", transport)
+    failed = client.put(url + "/exams/" + key, headers=headers,
+                        files={"left": ("l.png", left), "right": ("r.png", right)}).json()
+    assert failed["inference_status"] == "FAILED"
+    assert failed["eyes"][1]["aiResult"] is None
+    assert "private diagnostic" not in str(failed)
+    assert client.post(path + "/retry", headers=session("outside", facility="B")).status_code == 404
+    result = client.post(path + "/retry", headers=headers).json()
+    assert calls == [left, right, right]
+    assert result["inference_status"] == "COMPLETED"
+    assert result["review_status"] == "PENDING"
+    assert result["screened_at"] == failed["screened_at"]
+    assert result["eyes"][0] == failed["eyes"][0]
+    assert client.post(path + "/retry", headers=headers).status_code == 409
+    history = client.get(url, headers=headers).json()["exams"]
+    assert history == [dict(result, id=key)]
+    pdf = client.get(path + "/report.pdf", headers=headers)
+    assert pdf.content.count(b"/Subtype /Image") == 2
+    reader = pytest.importorskip("pypdf").PdfReader(BytesIO(pdf.content))
+    text = reader.pages[0].extract_text()
+    assert "contract-only" in text and "Confidence" in text and "Pending" in text
+
+
+def test_stale_attempt_is_retryable():
+    from app.services.bilateral import processing, snapshot
+    report = processing(b"left", b"right")
+    assert snapshot(report)["inference_status"] == "PROCESSING"
+    report["started_at"] = "2000-01-01T00:00:00+00:00"
+    assert snapshot(report)["inference_status"] == "FAILED"

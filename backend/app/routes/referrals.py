@@ -10,7 +10,8 @@ from sqlalchemy import update
 
 from app.config import settings
 from app.registry import exams, connection
-from app.routes.registry import clinical, audit, scoped
+from app.routes.registry import clinical, audit, scoped, unseal
+from app.services.bilateral import status
 
 router = APIRouter(prefix="/api/v1", tags=["referrals"])
 
@@ -89,6 +90,8 @@ def decide(
     if user.role != "ophthalmologist":
         raise HTTPException(403, "Ophthalmologist required")
     row = scoped(db, exams, exam_id, user, lock=True)
+    if status(unseal(row.report)) == "PROCESSING":
+        raise HTTPException(409, "Wait for screening to finish.")
     expected = "REFER" if decision.action == "VISITED" else "PENDING"
     if row.state != expected:
         raise HTTPException(409, "Review state changed")

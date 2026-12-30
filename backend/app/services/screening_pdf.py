@@ -1,4 +1,5 @@
 """Facility-scoped screening export using the exam's saved results."""
+
 from datetime import datetime, timedelta, timezone
 from io import BytesIO
 
@@ -41,7 +42,13 @@ def screening_pdf(row, alias, data, images, decisions):
         text(111, 734, row.id)
         doc.setStrokeColor("#CCDDE1")
         doc.line(36, 59, 559, 59)
-        text(36, 36, "For specialist review only. This research record has no diagnostic approval.", 10, MUTED)
+        text(
+            36,
+            36,
+            "For specialist review only. AI scores are research outputs, not confirmed diagnoses.",
+            10,
+            MUTED,
+        )
 
     page()
     stamp = datetime.fromisoformat(data["screened_at"]).astimezone(IST)
@@ -54,6 +61,14 @@ def screening_pdf(row, alias, data, images, decisions):
     doc.roundRect(36, 620, 523, 56, 8, fill=1, stroke=0)
     text(49, 654, "Review status", 10, TEAL, True)
     text(151, 654, row.state.replace("_", " ").title(), 11, INK, True)
+    text(
+        320,
+        654,
+        "Inference: " + data["inference_status"].replace("_", " ").title(),
+        10,
+        TEAL,
+        True,
+    )
     text(49, 633, "AI model", 10, TEAL, True)
     text(151, 633, data["model_version"], width=392)
 
@@ -66,20 +81,34 @@ def screening_pdf(row, alias, data, images, decisions):
         with Image.open(BytesIO(images[side])) as source:
             preview = ImageOps.exif_transpose(source)
             preview.thumbnail((900, 800))
-            doc.drawImage(ImageReader(preview.convert("RGB")), x + 4, 357,
-                          246, 214, preserveAspectRatio=True, anchor="c")
+            doc.drawImage(
+                ImageReader(preview.convert("RGB")),
+                x + 4,
+                357,
+                246,
+                214,
+                preserveAspectRatio=True,
+                anchor="c",
+            )
         ai = eye["aiResult"]
         retake = eye["status"] == "UNGRADABLE"
         quality = eye["quality"]
-        label = ("Technical checks passed" if eye["status"] == "MANUAL_REVIEW"
-                 else "Retake requested" if retake else "Quality: " + quality["status"])
+        label = (
+            eye["status"].replace("_", " ").title()
+            if eye["status"] in {"MANUAL_REVIEW", "FAILED", "PROCESSING"}
+            else "Retake requested"
+            if retake
+            else "Quality: " + quality["status"]
+        )
         text(x, 330, label, 11, "#98460C" if retake else TEAL, True, 250)
-        result = (f"AI grade {ai['predictedLevel']}  /  Confidence {ai['confidence']:.1%}"
-                  if ai else "No AI grade recorded")
+        result = (
+            f"AI grade {ai['predictedLevel']}  /  Confidence {ai['confidence']:.1%}"
+            if ai
+            else "No AI grade recorded"
+        )
         text(x, 310, result, 11, INK, True)
         message = ai["predictedClass"] if ai else quality["message"]
-        if eye["status"] == "MANUAL_REVIEW":
-            message = "Retinal suitability requires specialist assessment."
+
         for i, line in enumerate(simpleSplit(message, "Helvetica", 10, 245)[:4]):
             text(x, 290 - i * 13, line, 10, MUTED, width=245)
 
@@ -96,7 +125,11 @@ def screening_pdf(row, alias, data, images, decisions):
         text(36, y, decision["action"].title(), 11, TEAL, True)
         for x, side in ((175, "left"), (360, "right")):
             grade = decision[side + "_grade"]
-            text(x, y, f"{side.title()} grade: {grade if grade is not None else 'Unrecorded'}")
+            text(
+                x,
+                y,
+                f"{side.title()} grade: {grade if grade is not None else 'Unrecorded'}",
+            )
         y -= 18
         for key, label in (("hospital_id", "Hospital ID"), ("follow_up", "Follow-up")):
             if decision.get(key):

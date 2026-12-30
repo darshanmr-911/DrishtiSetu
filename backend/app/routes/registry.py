@@ -11,12 +11,12 @@ from cryptography.fernet import Fernet
 from fastapi import APIRouter, Depends, HTTPException, Response, UploadFile
 from fastapi.security import HTTPBearer
 from pydantic import BaseModel, Field, SecretStr
-from sqlalchemy import select
+from sqlalchemy import select, update
 
 from app.config import settings
 from app.registry import accounts, connection, events, exams, now, patients
 from app.routes.screening import read_image
-from app.services.bilateral import bilateral
+from app.services.bilateral import bilateral, processing, snapshot
 
 router = APIRouter(prefix="/api/v1", tags=["registry"])
 bearer = HTTPBearer()
@@ -164,7 +164,7 @@ def history(patient_id: UUID, db=Depends(connection), user=Depends(clinical)):
     return {
         "patient": unseal(patient.details),
         "exams": [
-            dict(id=r.id, **{**unseal(r.report), "review_status": r.state})
+            dict(id=r.id, **{**snapshot(unseal(r.report)), "review_status": r.state})
             for r in rows
         ],
     }
@@ -192,8 +192,9 @@ def record(
         ):
             raise HTTPException(409, "Exam conflict")
         audit(db, user, "REPLAY", key)
-        return {**unseal(prior.report), "review_status": prior.state}
-    report = bilateral(a, b, settings.model_version)
+        return {**snapshot(unseal(prior.report)), "review_status": prior.state}
+    report = processing(a, b)
+    claim = seal(report)
     db.execute(
         exams.insert().values(
             id=key,
@@ -201,13 +202,61 @@ def record(
             facility=user.facility,
             created=now(),
             state="PENDING",
-            report=seal(report),
+            report=claim,
             left_image=cipher().encrypt(a),
             right_image=cipher().encrypt(b),
         )
     )
     audit(db, user, "SCREEN", key)
-    return report
+    return finish(db, key, user, a, b, report, claim)
+
+
+def replace_report(db, key, user, old, new):
+    changed = db.execute(
+        update(exams)
+        .where(
+            exams.c.id == key,
+            exams.c.facility == user.facility,
+            exams.c.state == "PENDING",
+            exams.c.report == old,
+        )
+        .values(report=new)
+    )
+    if changed.rowcount != 1:
+        raise HTTPException(409, "Screening changed. Refresh the record.")
+
+
+def finish(db, key, user, left, right, report, claim):
+    # Release locks before expensive model work. The encrypted claim prevents
+    # a late result from overwriting a newer attempt.
+    db.commit()
+    result = bilateral(left, right, pending=report)
+    replace_report(db, key, user, claim, seal(result))
+    audit(db, user, "INFERENCE_" + result["inference_status"], key)
+    return result
+
+
+@router.post("/exams/{exam_id}/retry")
+def retry(exam_id: UUID, db=Depends(connection), user=Depends(clinical)):
+    row = scoped(db, exams, exam_id, user, lock=True)
+    previous = snapshot(unseal(row.report))
+    if row.state != "PENDING" or previous["inference_status"] not in {
+        "FAILED",
+        "MANUAL_REVIEW",
+    }:
+        raise HTTPException(
+            409, "Retry requires an unreviewed failed or manual screening."
+        )
+    from app.services import engine
+
+    if not engine.version:
+        raise HTTPException(503, engine.reason)
+    left, right = cipher().decrypt(row.left_image), cipher().decrypt(row.right_image)
+    report = processing(left, right, previous)
+    claim = seal(report)
+    replace_report(db, row.id, user, row.report, claim)
+    audit(db, user, "RETRY", row.id)
+    return finish(db, row.id, user, left, right, report, claim)
 
 
 @router.get("/exams/{exam_id}/images/{side}")
