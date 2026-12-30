@@ -200,7 +200,7 @@ def test_web_workspace(registry):
     assert client.get(report_url, headers=other).status_code == 404
 
 
-def test_manual_review_when_disabled(registry, monkeypatch):
+def test_manual_review_when_disabled(registry, monkeypatch, camera_field):
     client, session = registry
     monkeypatch.setattr(settings, "matlab_mode", "disabled")
     monkeypatch.setattr(settings, "model_version", "")
@@ -208,9 +208,7 @@ def test_manual_review_when_disabled(registry, monkeypatch):
     url, _ = register(client, user)
     files = {}
     for side in ("left", "right"):
-        buf = BytesIO()
-        Image.effect_noise((512, 512), 60).save(buf, "PNG")
-        files[side] = (side + ".png", buf.getvalue())
+        files[side] = (side + ".png", camera_field(5 if side == "right" else 0))
     result = client.put(
         url + "/exams/" + str(uuid4()), files=files, headers=user
     ).json()

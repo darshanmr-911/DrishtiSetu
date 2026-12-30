@@ -29,13 +29,11 @@ def test_truncated_jpeg():
     assert response.status_code == 400
 
 
-def test_missing_model(monkeypatch):
+def test_missing_model(monkeypatch, camera_field):
     from app.routes.screening import matlab_service
     from PIL import Image
     monkeypatch.setattr(matlab_service, "mode", "disabled")
-    buf = io.BytesIO()
-    Image.effect_noise((512, 512), 50).convert("RGB").save(buf, "PNG")
-    response = client.post("/api/v1/screenings", files={"image": ("x.png", buf.getvalue())})
+    response = client.post("/api/v1/screenings", files={"image": ("x.png", camera_field())})
     assert response.status_code == 503
     assert "aiResult" not in response.json()
 
@@ -120,3 +118,32 @@ def test_bilateral():
     assert all(eye["aiResult"] is None for eye in report["eyes"])
     with pytest.raises(HTTPException):
         bilateral(images[0], images[0], "test")
+
+
+def test_non_fundus_does_not_reach_model(monkeypatch):
+    from app.routes.screening import matlab_service
+    from PIL import Image
+    monkeypatch.setattr(matlab_service, "screen_image", lambda *_: pytest.fail("inference called"))
+    buf = io.BytesIO()
+    Image.effect_noise((512, 512), 50).convert("RGB").save(buf, "PNG")
+    result = client.post("/api/v1/screenings", files={"image": ("x.png", buf.getvalue())}).json()
+    assert result["status"] == "UNGRADABLE"
+    assert "fundus camera" in result["quality"]["message"]
+
+
+def test_camera_and_portrait_samples():
+    data = pytest.importorskip("skimage.data")
+    from app.services.quality import retake_reason
+    from PIL import Image
+
+    def check(array):
+        buf = io.BytesIO()
+        Image.fromarray(array).save(buf, "PNG")
+        return retake_reason(buf.getvalue())
+
+    assert check(data.retina()) is None
+    portrait = data.astronaut()
+    assert check(portrait)
+    eye = Image.fromarray(portrait[83:113, 183:225]).resize((420, 300))
+    import numpy as np
+    assert check(np.asarray(eye))

@@ -33,7 +33,7 @@ def read_image(image: UploadFile) -> bytes:
         raise HTTPException(status_code=400, detail="Empty file uploaded.")
     
     if not validate_image_format(contents):
-        raise HTTPException(status_code=400, detail="Unsupported image format. Use JPEG, PNG or WebP.")
+        raise HTTPException(status_code=400, detail="Unsupported image format or corrupted file. Use a single JPEG, PNG or WebP up to 20 megapixels.")
 
     return contents
 
