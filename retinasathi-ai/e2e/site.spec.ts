@@ -141,3 +141,61 @@ test("narrow browser dashboard, registration and eye uploads fit the viewport", 
   await expect(page.locator("input[type=file]")).toHaveCount(2);
   await fits();
 });
+
+test("manual history keeps visits separate when retry has no engine", async ({
+  page,
+}) => {
+  await sign(page, "worker");
+  await page.locator('nav a[href="#register"]').click();
+  await page.getByLabel("Patient alias").fill("History fixture");
+  await page.getByRole("checkbox").check();
+  await page.getByText("Save patient").click();
+  const visits: string[] = [];
+  for (let visit = 0; visit < 2; visit++) {
+    await page.getByText("New screening").click();
+    for (const side of [0, 1]) {
+      const png = await page.evaluate(
+        (offset) => {
+          const c = document.createElement("canvas");
+          c.width = c.height = 512;
+          const ctx = c.getContext("2d")!;
+          ctx.fillStyle = "black";
+          ctx.fillRect(0, 0, 512, 512);
+          ctx.fillStyle = "#b95224";
+          ctx.beginPath();
+          ctx.arc(256, 256, 244, 0, 2 * Math.PI);
+          ctx.fill();
+          ctx.strokeStyle = "#6b2616";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          for (let y = 90; y < 420; y += 12) {
+            ctx.moveTo(95, y);
+            ctx.lineTo(410, y + offset);
+          }
+          ctx.stroke();
+          return c.toDataURL().split(",")[1];
+        },
+        5 * side + visit,
+      );
+      await page
+        .locator("input[type=file]")
+        .nth(side)
+        .setInputFiles({
+          name: "field.png",
+          mimeType: "image/png",
+          buffer: Buffer.from(png, "base64"),
+        });
+    }
+    await page.getByRole("checkbox").check();
+    await page.getByText("Submit both eyes for analysis").click();
+    await expect(page.getByText("AI screening · MANUAL REVIEW")).toBeVisible();
+    visits.push(page.url());
+  }
+  expect(visits[1]).not.toEqual(visits[0]);
+  await page.locator('a[href^="#record/"]').last().click();
+  await expect(page).toHaveURL(visits[0]);
+  await page.getByText("Retry screening").click();
+  await expect(page.getByRole("alert")).toContainText("AI grading is disabled");
+  await expect(page.locator('a[href^="#record/"]')).toHaveCount(2);
+  await expect(page.getByText("Model grade over time")).toHaveCount(0);
+});
