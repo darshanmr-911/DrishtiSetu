@@ -14,7 +14,7 @@ export default defineConfig({
     },
     {
       command:
-        "API_PROXY=http://127.0.0.1:18219 npm run start -- --host 127.0.0.1 --port 14219 --strictPort",
+        "API_PROXY=http://127.0.0.1:18219 npm run start -- --host 127.0.0.1 --port 14219 --strictPort --bypass-lock",
       url: "http://127.0.0.1:14219",
     },
   ],

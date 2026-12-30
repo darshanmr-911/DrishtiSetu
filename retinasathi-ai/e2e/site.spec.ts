@@ -61,7 +61,22 @@ test("offline registration, bilateral quality rejection, report and doctor revie
   await expect(page.getByText(/Image too dark/)).toBeVisible();
   await page.getByRole("checkbox").check();
   await page.getByText("Submit both eyes for analysis").click();
-  await expect(page.getByText("No grade available")).toHaveCount(2);
+  await expect(page.getByText("No AI grade available")).toHaveCount(2);
+  await expect(page.getByText(/No completed AI grades/)).toBeVisible();
+  await expect(page.getByText("Model grade over time")).toHaveCount(0);
+  await expect(page.getByRole("tab", { name: "Model Attention" })).toHaveCount(
+    0,
+  );
+  const card = page.locator("article.card").first();
+  await expect(card).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  await page.getByLabel("Toggle theme").click();
+  await expect(card).toHaveCSS("background-color", "rgb(20, 44, 53)");
+  await expect(card).toHaveCSS("color", "rgb(239, 250, 250)");
+  await page.setViewportSize({ width: 360, height: 800 });
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(360);
+  await page.setViewportSize({ width: 1280, height: 800 });
   const pdf = page.waitForEvent("download");
   await page.getByText("Download PDF").click();
   expect((await pdf).suggestedFilename()).toBe("screening.pdf");

@@ -238,3 +238,58 @@ header.bar {
     transition: none !important;
   }
 }
+
+:root {
+  --chart-right: #9e5800;
+}
+:root.dark {
+  --chart-right: #ffc168;
+}
+header.bar > .row,
+header.bar strong,
+.rail a,
+.page h1 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.rail {
+  max-width: 100vw;
+}
+.rail .brand {
+  font-size: 1.21rem;
+}
+.rail .row:first-child {
+  gap: 6px;
+  padding-inline: 0;
+}
+article.card,
+article.card [role="tablist"] {
+  background-color: var(--paper);
+  color: var(--ink);
+  border-color: var(--line);
+}
+article.card [role="tablist"] {
+  flex-wrap: wrap;
+}
+article.card [role="tab"] {
+  color: var(--muted);
+  min-width: 5rem;
+}
+article.card [role="tab"][aria-selected="true"] {
+  color: var(--accent);
+  background: var(--bg);
+  border-color: var(--line);
+}
+article.card .text-xs:not([role="tab"]) {
+  color: var(--muted);
+}
+article.card div:has(> svg.lucide-info) {
+  background: var(--bg);
+  border-color: var(--line);
+}
+article.card input[type="range"] {
+  min-width: 0;
+}
+.recharts-cartesian-axis-tick-value {
+  fill: var(--muted);
+}
