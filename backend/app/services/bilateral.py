@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 from fastapi import HTTPException
 from app.routes.screening import analyze
 from app.services.quality import retake_reason
-from app.config import settings
+from app.services import engine
 
 
 def bilateral(left: bytes, right: bytes, version: str):
@@ -10,7 +10,7 @@ def bilateral(left: bytes, right: bytes, version: str):
         raise HTTPException(422, "Select separate images for the left and right eyes.")
     eyes = []
     for side, image in (("LEFT", left), ("RIGHT", right)):
-        if settings.matlab_mode == "disabled" and not retake_reason(image):
+        if not engine.version and not retake_reason(image):
             eyes.append(
                 {
                     "eye": side,
@@ -30,8 +30,8 @@ def bilateral(left: bytes, right: bytes, version: str):
     return {
         "screened_at": datetime.now(timezone.utc).isoformat(),
         "model_version": "Unavailable (manual review)"
-        if settings.matlab_mode == "disabled"
-        else version,
+        if not engine.version
+        else engine.version,
         "eyes": eyes,
         "review_status": "PENDING",
         "retake": [eye["eye"] for eye in eyes if eye["status"] == "UNGRADABLE"],

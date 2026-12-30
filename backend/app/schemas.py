@@ -15,8 +15,8 @@ class AiResult(BaseModel):
     predictedLevel: int = Field(ge=0, le=4)
     predictedClass: str = Field(min_length=1, max_length=80)
     confidence: float = Field(ge=0, le=1)
-    referable: bool
-    referralStatus: Literal['REFERABLE', 'NON-REFERABLE']
+    referable: bool | None
+    referralStatus: Literal['REFERABLE', 'NON-REFERABLE'] | None
     recommendation: str
 
 class Explainability(BaseModel):

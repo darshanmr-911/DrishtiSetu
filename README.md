@@ -15,6 +15,8 @@ python3.12 -m venv .venv
 .venv/bin/python local_demo.py
 ```
 
+For optional research inference, install the matching MATLAB Runtime and compiled `retinasathimodel` package in the backend environment. Start the demo with `.venv/bin/python local_demo.py --compiled-model-version VERSION`, replacing VERSION with the installed classifier release. The default remains manual review. Existing reports retain the results recorded at submission. The screening PDF includes both submitted image previews and the patient alias. Handle downloaded copies accordingly.
+
 In the second terminal build the website so the service worker is available.
 
 ```sh

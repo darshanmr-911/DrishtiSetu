@@ -43,3 +43,32 @@ Keep run.json, history.jsonl, best.pt and metrics.json together with source revi
 From the repository root, run `backend/.venv/bin/python -m research.export artifacts/run-001` on an existing matching checkpoint and metrics file. This checks the checkpoint digest, exports the five-logit model, runs a fixed non-image tensor through PyTorch and ONNX Runtime CPU, and writes classifier.onnx and probe.json. Use the administrator Settings form to compare the browser WASM output. Trust only operator-supplied artifacts. A matching digest checks file pairing, not publisher identity. This probe excludes image preprocessing, calibration, real-data performance and clinical validation.
 
 Historical commit 6085a32 contains netTrained.mat and a compiled MATLAB archive under backend/deployment_artifacts. They were removed from the working tree in 8708449. Their provenance, preprocessing and evaluation remain unverified. They are not loaded by the website or used for reported tests.
+
+## Local research inference on Apple Silicon
+
+Use the native arm64 Python 3.12 environment and the CPU training commands above.
+Use only an authorized five-grade development cohort or obtain a trusted run from
+the training operator. Confirm the operator used this repository's grade order,
+preprocessing and EfficientNet-B0 architecture. Verify provenance independently.
+A hash only detects mismatched files. Never use random or ImageNet-only weights.
+
+From the project root after training and evaluation, run
+
+    cd backend
+    .venv/bin/python local_demo.py --research-model-dir ../artifacts/run-001
+
+The folder must contain run.json with train and validation splits, best.pt
+(five-output state dictionary), and metrics.json with a matching checkpoint_sha256,
+test metrics and a positive validation temperature. The version includes the
+checkpoint fingerprint and temperature. The adapter uses CPU execution, the
+training evaluation transform and temperature-scaled softmax. The score is
+model confidence only. No referral threshold is assumed. Grad-CAM appears only
+for a nonconstant finite map and is aligned to the processed image.
+
+For persistent installations put the repository root and backend on PYTHONPATH,
+set RESEARCH_MODEL_DIR to an absolute path and MATLAB_MODE=disabled, and restart
+the API. Check /health for model_status ready and model_version. The default
+web container lacks the optional research package and dependencies. Install
+those in the serving environment first. The compiled MATLAB option uses its own
+runtime and model version and cannot load best.pt. Only one engine may be selected.
+Never restart a temporary demo to change weights if its records must survive.

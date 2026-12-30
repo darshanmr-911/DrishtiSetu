@@ -5,6 +5,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.exc import IntegrityError
 
 from app.config import settings
+from app.services import engine
 from app.routes import referrals, registry, screening, workspace
 
 app = FastAPI(title="DrishtiSetu API", version="0.1.0")
@@ -38,7 +39,9 @@ def health_check():
     return {
         "status": "ok",
         "service": "drishtisetu-backend",
-        "matlab": "not_connected" if settings.matlab_mode != "compiled" else "compiled",
+        "matlab": "compiled" if engine.matlab_service.pkg is not None else "not_connected",
+        "model_version": engine.version,
+        "model_status": "ready" if engine.version else engine.reason,
     }
 
 

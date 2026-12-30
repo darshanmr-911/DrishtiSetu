@@ -5,6 +5,7 @@ class Settings(BaseSettings):
     database_url: str = ""
     jwt_secret: str = ""
     record_key: str = ""
+    research_model_dir: str = ""
     model_version: str = ""
     hospital_directory: str = ""
     matlab_mode: str = os.getenv("MATLAB_MODE", "disabled")

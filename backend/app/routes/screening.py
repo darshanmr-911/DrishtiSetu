@@ -1,16 +1,15 @@
 from fastapi import APIRouter, UploadFile, File, Form, HTTPException
 from app.schemas import ScreeningResponse, ExplanationRequest, ExplanationResponse
-from app.services.matlab_service import MatlabScreeningService
+from app.services import engine
 from app.services.explanation_service import ExplanationService
 from typing import Literal
 from uuid import uuid4
 from app.schemas import QualityDetail
 from app.services.quality import retake_reason
-from app.config import settings
 from app.utils.image_utils import validate_image_format
 
 router = APIRouter()
-matlab_service = MatlabScreeningService(mode=settings.matlab_mode)
+matlab_service = engine.matlab_service
 explanation_service = ExplanationService()
 
 @router.post("/api/v1/screenings", response_model=ScreeningResponse)
@@ -47,7 +46,7 @@ def analyze(contents: bytes, patient_id=None) -> ScreeningResponse:
         )
 
     try:
-        response = matlab_service.screen_image(contents, patient_id)
+        response = engine.infer(contents, patient_id)
         return response
     except HTTPException:
         raise

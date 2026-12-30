@@ -3,7 +3,7 @@ from fastapi import HTTPException
 import uuid
 import io
 import base64
-from PIL import Image
+from PIL import Image, ImageOps
 import numpy as np
 
 def array_to_base64(arr):
@@ -63,7 +63,7 @@ class MatlabScreeningService:
             
             try:
                 # Load image into numpy array
-                img = Image.open(io.BytesIO(image_bytes)).convert("RGB")
+                img = ImageOps.exif_transpose(Image.open(io.BytesIO(image_bytes))).convert("RGB")
                 img_array = np.array(img)
                 
                 # Execute MATLAB compiled function
