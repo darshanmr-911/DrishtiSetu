@@ -8,9 +8,10 @@ from reportlab.pdfgen.canvas import Canvas
 from openpyxl import Workbook
 
 from app.registry import accounts, patients, events, exams, connection
-from app.routes.registry import clinical, current, audit, scoped, unseal
+from app.routes.registry import cipher, clinical, current, audit, scoped, unseal
 from app.routes.referrals import directory
 from app.routes.screening import read_image
+from app.services.screening_pdf import screening_pdf
 from app.services.quality import retake_reason
 from fastapi import UploadFile
 
@@ -95,43 +96,28 @@ def report(exam_id: UUID, db=Depends(connection), user=Depends(clinical)):
     row = scoped(db, exams, exam_id, user)
     data = unseal(row.report)
     audit(db, user, "PDF", row.id)
-    lines = [
-        "DrishtiSetu  /  Research screening record",
-        "For specialist review. No diagnostic approval.",
-        "Patient ID  " + row.patient,
-        "Exam  " + row.id,
-        data["screened_at"],
-        "Model  " + data["model_version"],
-        "Review  " + row.state,
+    patient = scoped(db, patients, row.patient, user)
+    decisions = [
+        unseal(event.notes)
+        for event in db.execute(
+            select(events)
+            .where(
+                events.c.target == row.id,
+                events.c.facility == user.facility,
+                events.c.notes.is_not(None),
+            )
+            .order_by(events.c.created)
+        )
     ]
-    for eye in data["eyes"]:
-        ai = eye["aiResult"]
-        grade = (
-            f"grade {ai['predictedLevel']}   score {ai['confidence']:.1%}"
-            if ai
-            else "No grade"
-        )
-        lines.append(f"{eye['eye']}   {eye['quality']['status']}   {grade}")
-    for event in db.execute(
-        select(events)
-        .where(
-            events.c.target == row.id,
-            events.c.facility == user.facility,
-            events.c.notes.is_not(None),
-        )
-        .order_by(events.c.created)
-    ):
-        decision = unseal(event.notes)
-        lines.append("Clinician decision  " + decision["action"])
-        if decision["hospital_id"]:
-            lines.append("Hospital ID  " + decision["hospital_id"][:55])
-        if decision["follow_up"]:
-            lines.append("Follow-up  " + decision["follow_up"])
-        for side in ("left", "right"):
-            grade = decision[side + "_grade"]
-            if grade is not None:
-                lines.append(f"{side} clinician grade  {grade}")
-    return pdf(lines)
+    images = {
+        "LEFT": cipher().decrypt(row.left_image),
+        "RIGHT": cipher().decrypt(row.right_image),
+    }
+    return Response(
+        screening_pdf(row, unseal(patient.details)["alias"], data, images, decisions),
+        media_type="application/pdf",
+        headers={"Cache-Control": "no-store"},
+    )
 
 
 @router.get("/admin")

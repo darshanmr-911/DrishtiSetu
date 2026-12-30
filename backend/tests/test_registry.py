@@ -190,9 +190,14 @@ def test_web_workspace(registry):
     assert client.get(
         "/api/v1/analytics?export=xlsx", headers=district
     ).content.startswith(b"PK")
-    assert client.get(
-        f"/api/v1/exams/{key}/report.pdf", headers=worker
-    ).content.startswith(b"%PDF")
+    report_url = f"/api/v1/exams/{key}/report.pdf"
+    result = client.get(report_url, headers=worker)
+    assert result.content.startswith(b"%PDF")
+    assert result.content.count(b"/Subtype /Image") == 2
+    assert result.headers["Cache-Control"] == "no-store"
+    assert client.get(report_url, headers=district).status_code == 403
+    other = session("outside", facility="B")
+    assert client.get(report_url, headers=other).status_code == 404
 
 
 def test_manual_review_when_disabled(registry, monkeypatch):
