@@ -23,6 +23,7 @@ interface GradCAMViewerProps {
   originalUrl: string;
   enhancedUrl?: string;
   gradCAMUrl?: string;
+  attentionBaseUrl?: string;
   /** Whether image was enhanced (shows Enhanced tab) */
   wasEnhanced: boolean;
   /** Alt description for the image */
@@ -34,10 +35,12 @@ export const GradCAMViewer: React.FC<GradCAMViewerProps> = ({
   originalUrl,
   enhancedUrl,
   gradCAMUrl,
+  attentionBaseUrl,
   wasEnhanced,
   altText = 'Retinal fundus image',
   className = '',
 }) => {
+  const uid = React.useId();
   const [activeTab, setActiveTab] = useState<ViewTab>('original');
   const [overlayOpacity, setOverlayOpacity] = useState(0.55);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -49,7 +52,7 @@ export const GradCAMViewer: React.FC<GradCAMViewerProps> = ({
   ];
 
   const activeImageUrl =
-    activeTab === 'enhanced' && enhancedUrl
+    activeTab === 'attention' && attentionBaseUrl ? attentionBaseUrl : activeTab === 'enhanced' && enhancedUrl
       ? enhancedUrl
       : originalUrl;
 
@@ -66,7 +69,7 @@ export const GradCAMViewer: React.FC<GradCAMViewerProps> = ({
             key={tab.id}
             role="tab"
             aria-selected={activeTab === tab.id}
-            aria-controls={`tabpanel-${tab.id}`}
+            aria-controls={`${uid}-tabpanel-${tab.id}`}
             onClick={() => setActiveTab(tab.id)}
             className={[
               'flex-1 px-3 py-2 text-xs font-semibold rounded-[7px] transition-colors duration-150',
@@ -84,7 +87,7 @@ export const GradCAMViewer: React.FC<GradCAMViewerProps> = ({
       {/* Image panel */}
       <div
         ref={containerRef}
-        id={`tabpanel-${activeTab}`}
+        id={`${uid}-tabpanel-${activeTab}`}
         role="tabpanel"
         aria-label={`${activeTab === 'attention' ? 'Model Attention view' : activeTab === 'enhanced' ? 'Enhanced image' : 'Original image'}`}
         className="relative rounded-[12px] overflow-hidden bg-[#0A1929] flex items-center justify-center"
@@ -139,13 +142,13 @@ export const GradCAMViewer: React.FC<GradCAMViewerProps> = ({
       {activeTab === 'attention' && (
         <div className="flex items-center gap-3 mt-3 px-1">
           <label
-            htmlFor="overlay-opacity"
+            htmlFor={uid}
             className="text-xs text-[#52606D] whitespace-nowrap shrink-0"
           >
             Overlay intensity
           </label>
           <input
-            id="overlay-opacity"
+            id={uid}
             type="range"
             min={0}
             max={1}

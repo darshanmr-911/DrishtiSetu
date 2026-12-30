@@ -22,6 +22,7 @@ import {
   Legend,
 } from "recharts";
 
+import { inferenceState, gradeSeries } from "./grades";
 import { localQuality } from "./quality";
 export type Run = (fn: () => Promise<void>) => Promise<void>;
 export function Capture({
@@ -48,8 +49,9 @@ export function Capture({
       <div className="card stack">
         <h2>{patient.alias}</h2>
         <p>
-          Select two distinct fundus camera exports, up to 12 MiB each. Confirm
-          laterality. Ordinary smartphone photos are unsuitable.
+          Use one retinal image per eye from a fundus camera (12 MiB maximum
+          each). Photos of eyelids or the front of the eye are unsuitable.
+          Technical checks cannot confirm that the retina is visible.
         </p>
         <div className="grid2">
           {["Left eye", "Right eye"].map((side, i) => (
@@ -104,8 +106,8 @@ export function Capture({
           ))}
         </div>
         <label className="row">
-          <input type="checkbox" required />
-          Consent and eye order confirmed
+          <input type="checkbox" required />I confirm consent, left/right order
+          and that both images are fundus exports.
         </label>
         <Button disabled={files.some((x) => !x || x.size > 12582912)}>
           {navigator.onLine
@@ -170,7 +172,16 @@ function Original({
       originalUrl={url}
       enhancedUrl={eye.processedImage}
       wasEnhanced={eye.quality.action === "ENHANCE" && !!eye.processedImage}
-      gradCAMUrl={eye.explainability?.image}
+      gradCAMUrl={
+        eye.status === "COMPLETED" &&
+        eye.aiResult &&
+        eye.explainability?.type === "GRAD_CAM"
+          ? eye.explainability.image
+          : undefined
+      }
+      attentionBaseUrl={
+        exam.model_version.startsWith("B0-") ? eye.processedImage : undefined
+      }
     />
   ) : (
     <div className="h-48 animate-pulse rounded-xl bg-slate-200" />
@@ -179,6 +190,7 @@ function Original({
 export function RecordView({
   s,
   history,
+  examId,
   visit,
   hospitals,
   run,
@@ -186,21 +198,24 @@ export function RecordView({
 }: {
   s: Session;
   history: History;
+  examId?: string;
   visit?: Visit;
   hospitals: Hospital[];
   run: Run;
   refresh: () => Promise<void>;
 }) {
   const [action, set] = useState("RECAPTURE");
-  const exam =
-    history.exams.find((e) => e.id === visit?.id) ?? history.exams[0];
-  const series = history.exams
-    .map((e) => ({
-      date: new Date(e.screened_at).toLocaleDateString(),
-      Left: e.eyes[0].aiResult?.predictedLevel,
-      Right: e.eyes[1].aiResult?.predictedLevel,
-    }))
-    .reverse();
+  const exam = examId
+    ? history.exams.find((e) => e.id === examId)
+    : history.exams[0];
+  const series = gradeSeries(history.exams);
+  const state = exam && inferenceState(exam);
+  const [retrying, setRetrying] = useState(false);
+  useEffect(() => {
+    if (state !== "PROCESSING") return;
+    const timer = setTimeout(() => void run(refresh), 3000);
+    return () => clearTimeout(timer);
+  }, [state, run, refresh]);
   return (
     <>
       <section className="card stack">
@@ -219,10 +234,21 @@ export function RecordView({
             href={"#record/" + history.patient.id + "/" + e.id}
           >
             {new Date(e.screened_at).toLocaleString()}
-            <span className="tag">{e.review_status}</span>
+            <span className="row">
+              <span className="tag">
+                {inferenceState(e).replaceAll("_", " ")}
+              </span>
+              <small>Review · {e.review_status}</small>
+            </span>
           </a>
         ))}
-        {series.length > 1 && (
+        {!!history.exams.length && !series.length && (
+          <small>
+            No completed AI grades yet. A trend will appear after a graded
+            screening.
+          </small>
+        )}
+        {series.length > 0 && (
           <>
             <h3>Model grade over time</h3>
             <ResponsiveContainer width="100%" height={205}>
@@ -231,14 +257,23 @@ export function RecordView({
                 <XAxis dataKey="date" />
                 <YAxis domain={[0, 4]} allowDecimals={false} />
                 <Legend />
-                <Tooltip />
-                <Line dataKey="Left" stroke="#009883" />
-                <Line dataKey="Right" stroke="#be7413" />
+                <Tooltip
+                  contentStyle={{
+                    background: "var(--paper)",
+                    color: "var(--ink)",
+                  }}
+                />
+                <Line dataKey="Left" stroke="var(--accent)" dot={{ r: 5 }} />
+                <Line
+                  dataKey="Right"
+                  stroke="var(--chart-right)"
+                  dot={{ r: 3 }}
+                />
               </LineChart>
             </ResponsiveContainer>
             <small>
-              Gaps are ungraded exams. Check model versions before comparing
-              scores.
+              Only completed screenings are plotted. Check model versions before
+              comparing grades.
             </small>
           </>
         )}
@@ -246,7 +281,7 @@ export function RecordView({
       {exam && (
         <>
           <div className="row justify-between">
-            <h2>Results · {new Date(exam.screened_at).toLocaleDateString()}</h2>
+            <h2>Results · {new Date(exam.screened_at).toLocaleString()}</h2>
             <Button
               variant="outline"
               onClick={() =>
@@ -262,26 +297,81 @@ export function RecordView({
               Download PDF
             </Button>
           </div>
-          <small>
-            Model {exam.model_version} · {exam.review_status} · Specialist
-            interpretation required
-          </small>
+          <section className="card stack" aria-label="Screening status">
+            <div className="row justify-between">
+              <strong>
+                AI screening ·{" "}
+                {retrying ? "PROCESSING" : state?.replaceAll("_", " ")}
+              </strong>
+              <span className="tag">
+                Specialist review · {exam.review_status}
+              </span>
+            </div>
+            <small>Model · {exam.model_version}</small>
+            {state === "MANUAL_REVIEW" && (
+              <p>
+                AI grading was unavailable. A specialist must assess the images.
+              </p>
+            )}
+            {state === "RETAKE" && (
+              <p>
+                Start a new screening with suitable fundus camera images. Check
+                the instructions under each eye.
+              </p>
+            )}
+            {state === "FAILED" && (
+              <p>
+                Processing failed. Retry with the stored images or request
+                specialist review.
+              </p>
+            )}
+            {exam.inference_status &&
+              exam.review_status === "PENDING" &&
+              (state === "FAILED" || state === "MANUAL_REVIEW") && (
+                <Button
+                  variant="outline"
+                  disabled={retrying}
+                  onClick={() =>
+                    run(async () => {
+                      setRetrying(true);
+                      try {
+                        await request(s, "exams/" + exam.id + "/retry", "POST");
+                        await refresh();
+                      } finally {
+                        setRetrying(false);
+                      }
+                    })
+                  }
+                >
+                  {retrying ? "Processing…" : "Retry screening"}
+                </Button>
+              )}
+            <small>
+              Research use only. AI grades and attention maps require specialist
+              interpretation and do not confirm a diagnosis.
+            </small>
+          </section>
           <div className="grid2">
             {exam.eyes.map((eye, i) => (
               <article className="card stack" key={exam.id + eye.eye}>
                 <div className="row justify-between">
                   <h2>{eye.eye} eye</h2>
-                  <span className="tag">{eye.quality.status}</span>
+                  <span className="tag">
+                    {eye.quality.status === "UNVERIFIED"
+                      ? eye.status?.replaceAll("_", " ") || "Unverified"
+                      : eye.quality.status}
+                  </span>
                 </div>
                 <Original s={s} exam={exam} index={i} />
-                {eye.aiResult ? (
+                {eye.status === "COMPLETED" && eye.aiResult ? (
                   <>
                     <h3>
                       Grade {eye.aiResult.predictedLevel} ·{" "}
                       {eye.aiResult.predictedClass}
                     </h3>
                     <label>
-                      Model score {(100 * eye.aiResult.confidence).toFixed(1)}%
+                      Model confidence{" "}
+                      {(100 * eye.aiResult.confidence).toFixed(1)}%
                       <progress
                         className="w-full accent-teal-700"
                         value={eye.aiResult.confidence}
@@ -290,7 +380,7 @@ export function RecordView({
                     </label>
                   </>
                 ) : (
-                  <strong>No grade available</strong>
+                  <strong>No AI grade available</strong>
                 )}
                 <p>{eye.quality.message}</p>
               </article>
@@ -312,7 +402,8 @@ export function RecordView({
               )}
             </div>
           ))}
-          {s.role === "ophthalmologist" &&
+          {state !== "PROCESSING" &&
+            s.role === "ophthalmologist" &&
             ["PENDING", "REFER"].includes(exam.review_status) && (
               <form
                 className="card stack"

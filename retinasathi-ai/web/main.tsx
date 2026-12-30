@@ -248,6 +248,39 @@ function Workspace({
   }, [route, id, page, s, run]);
   function save(p: Patient, files?: File[]) {
     void run(async () => {
+      if (files) {
+        for (const file of files) {
+          if (!["image/jpeg", "image/png", "image/webp"].includes(file.type))
+            throw Error("Select a JPEG, PNG or WebP fundus export.");
+          const bitmap = await createImageBitmap(file).catch(() => {
+            throw Error(
+              "Corrupted image. Choose a readable fundus camera export.",
+            );
+          });
+          const oversized = bitmap.width * bitmap.height > 20000000;
+          bitmap.close();
+          if (oversized) throw Error("Use a fundus image up to 20 megapixels.");
+          if (navigator.onLine) {
+            const data = new FormData();
+            data.set("image", file);
+            const quality = await request<{ retake: string | null }>(
+              s,
+              "quality",
+              "POST",
+              data,
+            );
+            if (quality.retake?.startsWith("Retinal field"))
+              throw Error(quality.retake);
+          }
+        }
+        if (files[0].size === files[1].size) {
+          const [a, b] = await Promise.all(
+            files.map(async (f) => new Uint8Array(await f.arrayBuffer())),
+          );
+          if (a.every((v, i) => v === b[i]))
+            throw Error("Select different left and right eye images.");
+        }
+      }
       const job = await enqueue(s, p, files);
       setPatients((prev) =>
         prev.some((r) => r.id === p.id) ? prev : [p, ...prev],
@@ -518,6 +551,7 @@ function Workspace({
               key={route}
               s={s}
               history={history}
+              examId={examId}
               visit={visit}
               hospitals={facilities}
               run={run}

@@ -34,6 +34,7 @@ export type Hospital = {
   verified_on: string;
 };
 export type EyeResult = {
+  status?: string;
   eye: "LEFT" | "RIGHT";
   quality: { status: string; message: string; action: string };
   aiResult?: {
@@ -41,7 +42,7 @@ export type EyeResult = {
     confidence: number;
     predictedClass: string;
   };
-  explainability?: { image: string };
+  explainability?: { image: string; type: string };
   processedImage?: string;
 };
 export type Exam = {
@@ -50,6 +51,7 @@ export type Exam = {
   eyes: EyeResult[];
   model_version: string;
   review_status: string;
+  inference_status?: string;
 };
 export type History = { patient: Patient; exams: Exam[] };
 
